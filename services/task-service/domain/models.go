@@ -7,6 +7,8 @@ const (
 	TaskStatusAssigned = "assigned"
 	TaskStatusFailed   = "failed"
 
+	// maxReassignments is the number of reassignments allowed after the initial offer.
+	// ExhaustedCandidates returns true when ReassignmentCount > maxReassignments (4th rejection).
 	maxReassignments = 3
 )
 
