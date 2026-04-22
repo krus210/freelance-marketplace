@@ -78,8 +78,38 @@ func (r *MemoryTaskRepository) GetByID(id string) (*domain.Task, error) {
 	if !ok {
 		return nil, fmt.Errorf("task %s not found", id)
 	}
-	copy := *task
-	return &copy, nil
+	cp := *task
+	cp.RejectedWorkerIDs = append([]string(nil), task.RejectedWorkerIDs...)
+	return &cp, nil
+}
+
+// UpdateWithEvent saves an existing task and atomically appends an outbox event.
+// Pass an empty subject and nil payload to update without emitting an event.
+func (r *MemoryTaskRepository) UpdateWithEvent(task *domain.Task, subject string, payload []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if _, ok := r.tasks[task.ID]; !ok {
+		return fmt.Errorf("task %s not found", task.ID)
+	}
+
+	cp := *task
+	cp.RejectedWorkerIDs = append([]string(nil), task.RejectedWorkerIDs...)
+	r.tasks[task.ID] = &cp
+
+	if subject != "" {
+		r.evtSeq++
+		r.outbox = append(r.outbox, &domain.OutboxEvent{
+			ID:      fmt.Sprintf("evt-%d", r.evtSeq),
+			Subject: subject,
+			Payload: payload,
+		})
+	}
+	return nil
+}
+
+func (r *MemoryTaskRepository) Update(task *domain.Task) error {
+	return r.UpdateWithEvent(task, "", nil)
 }
 
 func (r *MemoryTaskRepository) List(clientID string) ([]domain.Task, error) {
