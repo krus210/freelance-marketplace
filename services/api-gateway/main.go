@@ -21,6 +21,7 @@ const (
 	defaultHTTPPort        = "8080"
 	defaultGRPCPort        = "50051"
 	defaultTaskServiceAddr = "localhost:50052"
+	defaultNATSURL         = "nats://localhost:4222"
 )
 
 func main() {
@@ -45,7 +46,7 @@ func main() {
 
 	natsURL := os.Getenv("NATS_URL")
 	if natsURL == "" {
-		natsURL = "nats://localhost:4222"
+		natsURL = defaultNATSURL
 	}
 	var nc *nats.Conn
 	nc, err = nats.Connect(natsURL)

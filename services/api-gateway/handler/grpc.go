@@ -13,6 +13,11 @@ import (
 
 const natsSubjectOfferDeclined = "offer.declined"
 
+type offerDeclinedPayload struct {
+	TaskID   string `json:"task_id"`
+	WorkerID string `json:"worker_id"`
+}
+
 type GatewayUseCase interface {
 	CreateTask(ctx context.Context, params domain.CreateTaskParams) (string, error)
 	GetTask(ctx context.Context, taskID string) (*domain.Task, error)
@@ -78,10 +83,7 @@ func (h *GatewayGRPCHandler) DeclineOffer(ctx context.Context, req *gatewayv1.De
 	if h.nc == nil {
 		return nil, status.Error(codes.Unavailable, "messaging unavailable")
 	}
-	payload, err := json.Marshal(struct {
-		TaskID   string `json:"task_id"`
-		WorkerID string `json:"worker_id"`
-	}{TaskID: req.GetTaskId(), WorkerID: req.GetWorkerId()})
+	payload, err := json.Marshal(offerDeclinedPayload{TaskID: req.GetTaskId(), WorkerID: req.GetWorkerId()})
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "marshal: %v", err)
 	}
