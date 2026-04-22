@@ -87,6 +87,31 @@ func (r *MemoryMatchRepository) GetByID(id string) (*domain.MatchResult, error) 
 	return &copy, nil
 }
 
+func (r *MemoryMatchRepository) GetByTaskID(taskID string) (*domain.MatchResult, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	for _, result := range r.results {
+		if result.TaskID == taskID {
+			cp := *result
+			cp.Candidates = append([]domain.MatchCandidate(nil), result.Candidates...)
+			return &cp, nil
+		}
+	}
+	return nil, domain.NewMatchNotFound(taskID)
+}
+
+func (r *MemoryMatchRepository) AppendOutboxEvent(subject string, payload []byte) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	evtID := r.nextEventID()
+	r.outbox = append(r.outbox, &domain.OutboxEvent{
+		ID:      evtID,
+		Subject: subject,
+		Payload: payload,
+	})
+}
+
 func (r *MemoryMatchRepository) PollEvents() []domain.OutboxEvent {
 	r.mu.Lock()
 	defer r.mu.Unlock()

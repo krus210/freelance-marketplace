@@ -51,6 +51,7 @@ type WorkerInfo struct {
 	ID     string
 	Name   string
 	Skills []string
+	CityID string
 }
 
 type AnalysisResult struct {
