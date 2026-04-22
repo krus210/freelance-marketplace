@@ -22,11 +22,15 @@ func TestRecordRejection_idempotent(t *testing.T) {
 
 func TestExhaustedCandidates(t *testing.T) {
 	task := &domain.Task{ID: "t1", Status: domain.TaskStatusOpen}
-	for i, id := range []string{"w1", "w2", "w3"} {
+	for i, id := range []string{"w1", "w2", "w3", "w4"} {
 		task.RecordRejection(id)
-		if i < 2 && task.ExhaustedCandidates() { t.Fatalf("should not be exhausted at count %d", task.ReassignmentCount) }
+		if i < 3 && task.ExhaustedCandidates() {
+			t.Fatalf("should not be exhausted at count %d", task.ReassignmentCount)
+		}
 	}
-	if !task.ExhaustedCandidates() { t.Fatal("expected exhausted at count 3") }
+	if !task.ExhaustedCandidates() {
+		t.Fatal("expected exhausted at count 4")
+	}
 }
 
 func TestFail_setsStatus(t *testing.T) {

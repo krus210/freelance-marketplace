@@ -54,7 +54,7 @@ func (t *Task) RecordRejection(workerID string) bool {
 }
 
 func (t *Task) ExhaustedCandidates() bool {
-	return t.ReassignmentCount >= maxReassignments
+	return t.ReassignmentCount > maxReassignments
 }
 
 func (t *Task) Fail() {
