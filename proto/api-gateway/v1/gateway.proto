@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package gateway.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/api-gateway/v1;gatewayv1";
+
+service GatewayService {
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+}
+
+message CreateTaskRequest {
+  string description = 1;
+  string client_id = 2;
+  string city = 3;
+}
+
+message CreateTaskResponse {
+  string task_id = 1;
+}
+
+message GetTaskRequest {
+  string task_id = 1;
+}
+
+message GetTaskResponse {
+  string task_id = 1;
+  string description = 2;
+  string status = 3;
+  string assigned_worker_id = 4;
+}
+
+message ListTasksRequest {
+  string client_id = 1;
+}
+
+message ListTasksResponse {
+  repeated Task tasks = 1;
+}
+
+message Task {
+  string id = 1;
+  string description = 2;
+  string status = 3;
+  string assigned_worker_id = 4;
+}

@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package review.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/review/v1;reviewv1";
+
+service ReviewService {
+  rpc GetReviews(GetReviewsRequest) returns (GetReviewsResponse);
+  rpc GetAverageRating(GetAverageRatingRequest) returns (GetAverageRatingResponse);
+  rpc GetReviewsWithAuthorInfo(GetReviewsWithAuthorInfoRequest) returns (GetReviewsWithAuthorInfoResponse);
+}
+
+message Review {
+  string id = 1;
+  string worker_id = 2;
+  string author_id = 3;
+  string author_name = 4;
+  int32 rating = 5;
+  string comment = 6;
+  string created_at = 7;
+}
+
+message GetReviewsRequest {
+  string worker_id = 1;
+}
+
+message GetReviewsResponse {
+  repeated Review reviews = 1;
+}
+
+message GetAverageRatingRequest {
+  string worker_id = 1;
+}
+
+message GetAverageRatingResponse {
+  string worker_id = 1;
+  double average_rating = 2;
+  int32 review_count = 3;
+}
+
+message GetReviewsWithAuthorInfoRequest {
+  string worker_id = 1;
+}
+
+message GetReviewsWithAuthorInfoResponse {
+  repeated Review reviews = 1;
+}

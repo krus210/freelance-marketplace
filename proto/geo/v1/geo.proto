@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package geo.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/geo/v1;geov1";
+
+service GeoService {
+  rpc GetCity(GetCityRequest) returns (GetCityResponse);
+  rpc GetRegion(GetRegionRequest) returns (GetRegionResponse);
+  rpc GetTimezone(GetTimezoneRequest) returns (GetTimezoneResponse);
+  rpc GetDistance(GetDistanceRequest) returns (GetDistanceResponse);
+  rpc GetDistancesBatch(GetDistancesBatchRequest) returns (GetDistancesBatchResponse);
+}
+
+message GetCityRequest {
+  string city_id = 1;
+}
+
+message GetCityResponse {
+  string city_id = 1;
+  string name = 2;
+  string region_id = 3;
+  double latitude = 4;
+  double longitude = 5;
+}
+
+message GetRegionRequest {
+  string region_id = 1;
+}
+
+message GetRegionResponse {
+  string region_id = 1;
+  string name = 2;
+  string timezone = 3;
+}
+
+message GetTimezoneRequest {
+  string city_id = 1;
+}
+
+message GetTimezoneResponse {
+  string city_id = 1;
+  string timezone = 2;
+}
+
+message GetDistanceRequest {
+  string city_from = 1;
+  string city_to = 2;
+}
+
+message GetDistanceResponse {
+  double distance_km = 1;
+}
+
+message DistancePair {
+  string city_from = 1;
+  string city_to = 2;
+}
+
+message GetDistancesBatchRequest {
+  repeated DistancePair pairs = 1;
+}
+
+message GetDistancesBatchResponse {
+  repeated double distances = 1;
+}

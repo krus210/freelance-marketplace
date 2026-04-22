@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package config.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/config/v1;configv1";
+
+service ConfigService {
+  rpc GetFeatureFlag(GetFeatureFlagRequest) returns (GetFeatureFlagResponse);
+  rpc IsEnabled(IsEnabledRequest) returns (IsEnabledResponse);
+}
+
+message GetFeatureFlagRequest {
+  string flag_name = 1;
+}
+
+message GetFeatureFlagResponse {
+  string flag_name = 1;
+  string value = 2;
+  bool enabled = 3;
+}
+
+message IsEnabledRequest {
+  string flag_name = 1;
+}
+
+message IsEnabledResponse {
+  bool enabled = 1;
+}

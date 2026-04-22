@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package workerprofile.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/worker-profile/v1;workerprofilev1";
+
+service WorkerProfileService {
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse);
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
+  rpc SearchByPersonalData(SearchByPersonalDataRequest) returns (SearchByPersonalDataResponse);
+}
+
+message WorkerProfile {
+  string id = 1;
+  string name = 2;
+  repeated string skills = 3;
+  string city_name = 4;
+  string region_name = 5;
+  string timezone = 6;
+  string email = 7;
+  string phone = 8;
+  string city_id = 9;
+}
+
+message GetProfileRequest {
+  string worker_id = 1;
+}
+
+message GetProfileResponse {
+  WorkerProfile profile = 1;
+}
+
+message UpdateProfileRequest {
+  WorkerProfile profile = 1;
+}
+
+message UpdateProfileResponse {
+  bool success = 1;
+}
+
+message SearchByPersonalDataRequest {
+  string city_name = 1;
+  string region_name = 2;
+}
+
+message SearchByPersonalDataResponse {
+  repeated WorkerProfile profiles = 1;
+}

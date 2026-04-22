@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package workerfacade.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/worker-facade/v1;workerfacadev1";
+
+service WorkerFacadeService {
+  rpc GetWorker(GetWorkerRequest) returns (GetWorkerResponse);
+  rpc GetWorkersBatch(GetWorkersBatchRequest) returns (GetWorkersBatchResponse);
+  rpc SearchBySkills(SearchBySkillsRequest) returns (SearchBySkillsResponse);
+  rpc GetWorkerWithRating(GetWorkerWithRatingRequest) returns (GetWorkerWithRatingResponse);
+}
+
+message PortfolioItem {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  repeated string skills_used = 4;
+}
+
+message Worker {
+  string id = 1;
+  string name = 2;
+  repeated string skills = 3;
+  string city_name = 4;
+  string region_name = 5;
+  string timezone = 6;
+  bool verified = 7;
+  repeated PortfolioItem portfolio_items = 8;
+  string city_id = 9;
+}
+
+message GetWorkerRequest {
+  string worker_id = 1;
+}
+
+message GetWorkerResponse {
+  Worker worker = 1;
+}
+
+message GetWorkersBatchRequest {
+  repeated string worker_ids = 1;
+}
+
+message GetWorkersBatchResponse {
+  repeated Worker workers = 1;
+}
+
+message SearchBySkillsRequest {
+  repeated string skills = 1;
+  int32 limit = 2;
+}
+
+message SearchBySkillsResponse {
+  repeated Worker workers = 1;
+}
+
+message GetWorkerWithRatingRequest {
+  string worker_id = 1;
+}
+
+message GetWorkerWithRatingResponse {
+  Worker worker = 1;
+  double average_rating = 2;
+  int32 review_count = 3;
+}

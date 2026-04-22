@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package portfolio.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/portfolio/v1;portfoliov1";
+
+service PortfolioService {
+  rpc GetPortfolio(GetPortfolioRequest) returns (GetPortfolioResponse);
+  rpc SearchBySkills(SearchBySkillsRequest) returns (SearchBySkillsResponse);
+  rpc GetCompletedTasks(GetCompletedTasksRequest) returns (GetCompletedTasksResponse);
+}
+
+message PortfolioItem {
+  string id = 1;
+  string worker_id = 2;
+  string title = 3;
+  string description = 4;
+  repeated string skills_used = 5;
+  string completed_at = 6;
+}
+
+message GetPortfolioRequest {
+  string worker_id = 1;
+}
+
+message GetPortfolioResponse {
+  repeated PortfolioItem items = 1;
+}
+
+message SearchBySkillsRequest {
+  repeated string skills = 1;
+  int32 limit = 2;
+}
+
+message SearchBySkillsResponse {
+  repeated PortfolioItem items = 1;
+}
+
+message GetCompletedTasksRequest {
+  string worker_id = 1;
+}
+
+message GetCompletedTasksResponse {
+  repeated PortfolioItem items = 1;
+  int32 total_count = 2;
+}

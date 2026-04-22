@@ -1,0 +1,60 @@
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: worker-profile-allow-facade-only
+spec:
+  podSelector:
+    matchLabels:
+      app: worker-profile
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: worker-facade
+      ports:
+        - protocol: TCP
+          port: 50055
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: portfolio-service-allow-facade-only
+spec:
+  podSelector:
+    matchLabels:
+      app: portfolio-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: worker-facade
+      ports:
+        - protocol: TCP
+          port: 50056
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: verification-service-allow-facade-only
+spec:
+  podSelector:
+    matchLabels:
+      app: verification-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: worker-facade
+      ports:
+        - protocol: TCP
+          port: 50057

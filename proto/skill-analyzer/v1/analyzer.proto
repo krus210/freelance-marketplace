@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package skillanalyzer.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/skill-analyzer/v1;skillanalyzerv1";
+
+service SkillAnalyzerService {
+  rpc AnalyzeText(AnalyzeTextRequest) returns (AnalyzeTextResponse);
+}
+
+message AnalyzeTextRequest {
+  string text = 1;
+}
+
+message AnalyzeTextResponse {
+  repeated string requirements = 1;
+  string level = 2;
+  bool urgency = 3;
+  string category = 4;
+  string gender_pref = 5;
+  string city = 6;
+}

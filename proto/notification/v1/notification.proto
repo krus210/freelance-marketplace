@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package notification.v1;
+
+option go_package = "github.com/sskorolev/freelance-marketplace/gen/notification/v1;notificationv1";
+
+service NotificationService {
+  rpc SendOffer(SendOfferRequest) returns (SendOfferResponse);
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+}
+
+message SendOfferRequest {
+  string worker_id = 1;
+  string task_id = 2;
+  string message = 3;
+}
+
+message SendOfferResponse {
+  bool success = 1;
+  string notification_id = 2;
+}
+
+message SendNotificationRequest {
+  string recipient_id = 1;
+  string type = 2;
+  string title = 3;
+  string body = 4;
+}
+
+message SendNotificationResponse {
+  bool success = 1;
+  string notification_id = 2;
+}
