@@ -8,6 +8,7 @@ service GatewayService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc DeclineOffer(DeclineOfferRequest) returns (DeclineOfferResponse);
 }
 
 message CreateTaskRequest {
@@ -44,4 +45,13 @@ message Task {
   string description = 2;
   string status = 3;
   string assigned_worker_id = 4;
+}
+
+message DeclineOfferRequest {
+  string task_id = 1;
+  string worker_id = 2;
+}
+
+message DeclineOfferResponse {
+  bool success = 1;
 }

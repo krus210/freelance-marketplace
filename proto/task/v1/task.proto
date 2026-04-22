@@ -8,6 +8,7 @@ service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc RecordRejection(RecordRejectionRequest) returns (RecordRejectionResponse);
 }
 
 message CreateTaskRequest {
@@ -44,4 +45,14 @@ message ListTasksRequest {
 
 message ListTasksResponse {
   repeated Task tasks = 1;
+}
+
+message RecordRejectionRequest {
+  string task_id = 1;
+  string worker_id = 2;
+}
+
+message RecordRejectionResponse {
+  int32 reassignment_count = 1;
+  string status = 2;
 }
