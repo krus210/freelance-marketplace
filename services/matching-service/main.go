@@ -69,7 +69,7 @@ func main() {
 	}
 
 	repo := repository.NewMemoryMatchRepository()
-	uc := usecase.NewMatchingUseCase(repo, analyzerGW, searcherGW, ratingsGW)
+	uc := usecase.NewMatchingUseCase(repo, analyzerGW, searcherGW, ratingsGW, nil, nil)
 	h := handler.NewMatchingHandler(uc)
 
 	if nc != nil {
