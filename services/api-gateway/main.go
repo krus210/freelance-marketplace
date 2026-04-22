@@ -11,6 +11,7 @@ import (
 	"github.com/sskorolev/freelance-marketplace/services/api-gateway/gateway"
 	"github.com/sskorolev/freelance-marketplace/services/api-gateway/handler"
 	"github.com/sskorolev/freelance-marketplace/services/api-gateway/usecase"
+	"github.com/nats-io/nats.go"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
@@ -42,9 +43,24 @@ func main() {
 	}
 	defer taskConn.Close()
 
+	natsURL := os.Getenv("NATS_URL")
+	if natsURL == "" {
+		natsURL = "nats://localhost:4222"
+	}
+	var nc *nats.Conn
+	nc, err = nats.Connect(natsURL)
+	if err != nil {
+		log.Printf("WARNING: failed to connect to NATS: %v (DeclineOffer will be unavailable)", err)
+	}
+	defer func() {
+		if nc != nil {
+			nc.Close()
+		}
+	}()
+
 	taskGW := gateway.NewTaskGateway(taskv1.NewTaskServiceClient(taskConn))
 	uc := usecase.NewGatewayUseCase(taskGW)
-	grpcHandler := handler.NewGatewayGRPCHandler(uc)
+	grpcHandler := handler.NewGatewayGRPCHandler(uc, nc)
 	httpHandler := handler.NewGatewayHTTPHandler(uc)
 
 	go func() {
