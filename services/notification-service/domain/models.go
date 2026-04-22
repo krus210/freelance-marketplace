@@ -6,3 +6,8 @@ type MatchFoundEvent struct {
 	WorkerName string
 	MatchID    string
 }
+
+type TaskFailedEvent struct {
+	TaskID   string
+	ClientID string
+}

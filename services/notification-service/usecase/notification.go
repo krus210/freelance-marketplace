@@ -46,5 +46,9 @@ func (uc *NotificationUseCase) HandleMatchFound(event domain.MatchFoundEvent) {
 		return
 	}
 
-	log.Printf("Sending offer to worker %s for task %s", event.WorkerID, event.TaskID)
+	log.Printf("[STUB] client notified: task %s reassigned to worker %s", event.TaskID, event.WorkerID)
+}
+
+func (uc *NotificationUseCase) HandleTaskFailed(event domain.TaskFailedEvent) {
+	log.Printf("[STUB] client notified: task %s failed after 3 reassignments (client: %s)", event.TaskID, event.ClientID)
 }
