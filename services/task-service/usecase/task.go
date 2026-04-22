@@ -85,10 +85,13 @@ func (uc *TaskUseCase) RecordRejection(taskID, workerID string) (int32, string, 
 
 	if task.ExhaustedCandidates() {
 		task.Fail()
-		payload, _ := json.Marshal(struct {
+		payload, err := json.Marshal(struct {
 			TaskID   string `json:"task_id"`
 			ClientID string `json:"client_id"`
 		}{TaskID: task.ID, ClientID: task.ClientID})
+		if err != nil {
+			return 0, "", err
+		}
 		if err := uc.repo.UpdateWithEvent(task, natsSubjectTaskFailed, payload); err != nil {
 			return 0, "", err
 		}

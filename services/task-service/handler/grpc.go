@@ -57,7 +57,7 @@ func (h *TaskHandler) ListTasks(ctx context.Context, req *taskv1.ListTasksReques
 func (h *TaskHandler) RecordRejection(ctx context.Context, req *taskv1.RecordRejectionRequest) (*taskv1.RecordRejectionResponse, error) {
 	count, taskStatus, err := h.uc.RecordRejection(req.GetTaskId(), req.GetWorkerId())
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "record rejection: %v", err)
+		return nil, status.Errorf(codes.NotFound, "record rejection: %v", err)
 	}
 	return &taskv1.RecordRejectionResponse{
 		ReassignmentCount: count,
