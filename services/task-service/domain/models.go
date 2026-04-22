@@ -6,6 +6,8 @@ const (
 	TaskStatusOpen     = "open"
 	TaskStatusAssigned = "assigned"
 	TaskStatusFailed   = "failed"
+
+	maxReassignments = 3
 )
 
 type ErrInvalidStatus struct {
@@ -25,6 +27,7 @@ type Task struct {
 	Status            string
 	AssignedWorkerID  string
 	ReassignmentCount int32
+	RejectedWorkerIDs []string
 }
 
 func (t *Task) IsOpen() bool {
@@ -39,11 +42,35 @@ func (t *Task) Assign() error {
 	return nil
 }
 
+func (t *Task) RecordRejection(workerID string) bool {
+	for _, id := range t.RejectedWorkerIDs {
+		if id == workerID {
+			return true
+		}
+	}
+	t.RejectedWorkerIDs = append(t.RejectedWorkerIDs, workerID)
+	t.ReassignmentCount++
+	return false
+}
+
+func (t *Task) ExhaustedCandidates() bool {
+	return t.ReassignmentCount >= maxReassignments
+}
+
+func (t *Task) Fail() {
+	t.Status = TaskStatusFailed
+}
+
 type TaskCreatedEvent struct {
 	TaskID      string
 	Description string
 	ClientID    string
 	City        string
+}
+
+type TaskFailedEvent struct {
+	TaskID   string
+	ClientID string
 }
 
 type OutboxEvent struct {
