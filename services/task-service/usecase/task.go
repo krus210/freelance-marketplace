@@ -8,12 +8,15 @@ import (
 )
 
 const natsSubjectTaskCreated = "task.created"
+const natsSubjectTaskFailed = "task.failed"
 
 type TaskRepository interface {
 	NextID() string
 	CreateWithEvent(task *domain.Task, subject string, payload []byte) error
 	GetByID(id string) (*domain.Task, error)
 	List(clientID string) ([]domain.Task, error)
+	UpdateWithEvent(task *domain.Task, subject string, payload []byte) error
+	Update(task *domain.Task) error
 }
 
 type TaskUseCase struct {
@@ -64,4 +67,36 @@ func (uc *TaskUseCase) GetTask(id string) (*domain.Task, error) {
 
 func (uc *TaskUseCase) ListTasks(clientID string) ([]domain.Task, error) {
 	return uc.repo.List(clientID)
+}
+
+func (uc *TaskUseCase) RecordRejection(taskID, workerID string) (int32, string, error) {
+	task, err := uc.repo.GetByID(taskID)
+	if err != nil {
+		return 0, "", err
+	}
+
+	if task.Status == domain.TaskStatusFailed {
+		return task.ReassignmentCount, task.Status, nil
+	}
+
+	if task.RecordRejection(workerID) {
+		return task.ReassignmentCount, task.Status, nil
+	}
+
+	if task.ExhaustedCandidates() {
+		task.Fail()
+		payload, _ := json.Marshal(struct {
+			TaskID   string `json:"task_id"`
+			ClientID string `json:"client_id"`
+		}{TaskID: task.ID, ClientID: task.ClientID})
+		if err := uc.repo.UpdateWithEvent(task, natsSubjectTaskFailed, payload); err != nil {
+			return 0, "", err
+		}
+	} else {
+		if err := uc.repo.Update(task); err != nil {
+			return 0, "", err
+		}
+	}
+
+	return task.ReassignmentCount, task.Status, nil
 }
