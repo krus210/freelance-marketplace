@@ -13,6 +13,7 @@ import (
 const (
 	searchBySkillsLimit   = 10
 	natsSubjectMatchFound = "match.found"
+	taskStatusFailed      = "failed"
 )
 
 type MatchRepository interface {
@@ -121,10 +122,14 @@ func (uc *MatchingUseCase) ProcessTaskCreated(taskID, description, city string) 
 	for i, c := range candidates {
 		pairs[i] = [2]string{c.cityID, city}
 	}
-	distances, err := uc.geo.GetDistancesBatch(ctx, pairs)
-	if err != nil {
-		log.Printf("geo unavailable for task %s, using rating-only sort: %v", taskID, err)
-	} else {
+	var distances []float64
+	if uc.geo != nil {
+		distances, err = uc.geo.GetDistancesBatch(ctx, pairs)
+		if err != nil {
+			log.Printf("geo unavailable for task %s, using rating-only sort: %v", taskID, err)
+		}
+	}
+	if len(distances) > 0 {
 		for i := range candidates {
 			if i < len(distances) {
 				candidates[i].distanceKm = distances[i]
@@ -166,13 +171,18 @@ func (uc *MatchingUseCase) ProcessTaskCreated(taskID, description, city string) 
 func (uc *MatchingUseCase) ProcessOfferDeclined(taskID, workerID string) {
 	ctx := context.Background()
 
+	if uc.taskSvc == nil {
+		log.Printf("ProcessOfferDeclined: taskSvc not configured, skipping task %s", taskID)
+		return
+	}
+
 	count, taskStatus, err := uc.taskSvc.RecordRejection(ctx, taskID, workerID)
 	if err != nil {
 		log.Printf("ProcessOfferDeclined: failed to record rejection for task %s: %v", taskID, err)
 		return
 	}
 
-	if taskStatus == "failed" {
+	if taskStatus == taskStatusFailed {
 		log.Printf("task %s failed after %d rejections", taskID, count)
 		return
 	}
