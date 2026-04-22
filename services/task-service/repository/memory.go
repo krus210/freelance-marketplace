@@ -59,8 +59,9 @@ func (r *MemoryTaskRepository) CreateWithEvent(task *domain.Task, subject string
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	copy := *task
-	r.tasks[task.ID] = &copy
+	cp := *task
+	cp.RejectedWorkerIDs = append([]string(nil), task.RejectedWorkerIDs...)
+	r.tasks[task.ID] = &cp
 
 	r.evtSeq++
 	r.outbox = append(r.outbox, &domain.OutboxEvent{
