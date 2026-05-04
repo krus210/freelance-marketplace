@@ -1,0 +1,90 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: task-service
+  team: freelance-team
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace
+  domain: tasks
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "create and persist freelance tasks"
+    - "retrieve tasks by ID"
+    - "list all tasks"
+    - "publish task.created events via outbox"
+    - "enforce task status transitions"
+  invariants:
+    - "every write goes through the outbox"
+    - "only open tasks can be assigned"
+    - "task IDs are unique and immutable"
+api:
+  version: 1
+  endpoints:
+    - name: CreateTask
+      protocol: gRPC
+      idempotency:
+        required: true
+        key_source: "metadata: x-idempotency-key"
+        storage: "not-implemented"
+      contract: "proto/task/v1/task.proto"
+      sla:
+        p99_latency: "500ms"
+        availability: "99.9%"
+    - name: GetTask
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/task/v1/task.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: ListTasks
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/task/v1/task.proto"
+      sla:
+        p99_latency: "100ms"
+        availability: "99.9%"
+  changelog: []
+dependencies:
+  upstream:
+    - name: api-gateway
+      protocol: gRPC
+      endpoints_used:
+        - CreateTask
+        - GetTask
+        - ListTasks
+      discovered_via: monorepo-scan
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: task-store
+      owned_by: "this service"
+events:
+  published:
+    - topic: task.created
+      contract: "not-documented"
+      version: 1
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: task
+  write_path:
+    pattern: outbox
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates:
+    - name: task
+      write_strategy: optimistic
+  hot_keys: []
+  shared_state: []
