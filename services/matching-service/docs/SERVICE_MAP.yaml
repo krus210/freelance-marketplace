@@ -1,0 +1,101 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+
+service:
+  name: matching-service
+  team: platform
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace/tree/master/services/matching-service
+  domain: matching
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "consume task.created NATS events and trigger worker matching pipeline"
+    - "extract required skills from task description via skill-analyzer gRPC"
+    - "search candidate workers by skills via worker-facade gRPC (limit 10)"
+    - "rank candidates by average rating fetched from review-service gRPC"
+    - "persist match results and publish match.found events via in-memory outbox"
+  invariants:
+    - "CreatePendingIfAbsent + CompleteWithEvent are mutex-protected — duplicate task.created events produce exactly one match"
+    - "match.found is only published after the match record is marked completed in the outbox"
+    - "no PII leaves this service — only worker_id, worker_name, and match_id are published"
+
+api:
+  version: 1
+  endpoints:
+    - name: FindMatch
+      protocol: gRPC
+      idempotency:
+        required: true
+        key_source: "field: task_id"
+        storage: "in-memory dedup store (CreatePendingIfAbsent mutex guard)"
+      contract: "proto/matching/v1/matching.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: GetMatchResult
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/matching/v1/matching.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+  changelog: []
+
+dependencies:
+  upstream: []
+  downstream:
+    sync:
+      - service: skill-analyzer
+        timeout: "5s"
+        retries: 0
+        fallback: "none"
+        on_failure: propagate
+      - service: worker-facade
+        timeout: "5s"
+        retries: 0
+        fallback: "none"
+        on_failure: propagate
+      - service: review-service
+        timeout: "5s"
+        retries: 0
+        fallback: "none"
+        on_failure: propagate
+    async: []
+  storage:
+    - type: in-memory
+      name: match-store
+      owned_by: "this service"
+
+events:
+  published:
+    - topic: match.found
+      contract: "not-documented"
+      version: 1
+  consumed:
+    - topic: task.created
+      contract: "not-documented"
+      expected_version: 1
+
+consistency:
+  model: eventual
+  bounded_aggregate: matching-service
+  write_path:
+    pattern: outbox
+  read_path:
+    consistency: eventual
+  cross_service_invariants:
+    - "every task.created eventually produces exactly one match.found (or is silently dropped when no rated candidates exist)"
+    - "duplicate task.created processing is prevented via CAS on task_id (CreatePendingIfAbsent mutex guard)"
+
+concurrency:
+  aggregates:
+    - name: MemoryMatch
+      write_strategy: optimistic
+  hot_keys: []
+  shared_state: []

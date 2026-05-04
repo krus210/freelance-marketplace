@@ -68,3 +68,19 @@ Both `handler` and `usecase` declare the interfaces they consume, and the concre
 ## Repo-wide context
 
 This service is one of 12 Go microservices (`api-gateway`, `task-service`, `matching-service`, `worker-facade`, `worker-profile`, `portfolio-service`, `verification-service`, `review-service`, `skill-analyzer`, `geo-service`, `config-service`, `notification-service`) in a single Go module (`go 1.25`). Inter-service communication uses gRPC and NATS (`nats-server` on `:4222` is required by `make run-local`, though this particular service does not use NATS). Shared dependencies (grpc, nats.go) are in the root `go.mod`.
+<!-- archspec:claude-block:start -->
+
+## archspec
+
+This service uses the `archspec` plugin. Architecture is captured in
+`docs/SERVICE_MAP.yaml`. Diagrams and `docs/ARCHITECTURE.md` are generated.
+
+When editing code or planning a change:
+
+1. Read `docs/SERVICE_MAP.yaml` first.
+2. Run `/archspec:investigate` before non-trivial work.
+3. After editing `docs/SERVICE_MAP.yaml`, run `/archspec:sync`.
+4. Before merging, run `/archspec:validate` and address every BLOCK.
+5. Never hand-edit `docs/diagrams/*.mmd` or the managed region of `docs/ARCHITECTURE.md`.
+
+<!-- archspec:claude-block:end -->

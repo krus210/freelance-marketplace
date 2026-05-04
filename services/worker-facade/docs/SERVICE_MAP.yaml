@@ -1,0 +1,101 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: worker-facade
+  team: marketplace-platform
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace/tree/master/services/worker-facade
+  domain: worker
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - aggregate profile, portfolio, and verification data from downstream gRPC services into a single worker response
+    - serve worker lookup by ID (GetWorker, GetWorkerWithRating)
+    - serve batch worker lookup by a list of IDs (GetWorkersBatch), applying partial-success semantics on failures
+    - serve worker search by skills (SearchBySkills), delegating search to portfolio-service and enriching results
+    - expose a unified gRPC API on port 50054 for all worker data queries
+  invariants:
+    - this service holds no persistent state — all data is fetched live from downstream services
+    - failed individual workers in batch/search operations are silently skipped (partial-success); no partial error is surfaced to callers
+    - rating data (average, review count) in GetWorkerWithRating is always returned as zero until rating integration is implemented
+api:
+  version: 1
+  endpoints:
+    - name: GetWorker
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/worker-facade/v1/facade.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GetWorkersBatch
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/worker-facade/v1/facade.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: SearchBySkills
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/worker-facade/v1/facade.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GetWorkerWithRating
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/worker-facade/v1/facade.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+  changelog: []
+dependencies:
+  upstream:
+    - name: matching-service
+      protocol: gRPC
+      endpoints_used:
+        - SearchBySkills
+      discovered_via: monorepo-scan
+  downstream:
+    sync:
+      - service: worker-profile
+        timeout: 5s
+        retries: 0
+        fallback: none
+        on_failure: propagate
+      - service: portfolio-service
+        timeout: 5s
+        retries: 0
+        fallback: none
+        on_failure: propagate
+      - service: verification-service
+        timeout: 5s
+        retries: 0
+        fallback: none
+        on_failure: propagate
+    async: []
+  storage: []
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: worker-facade
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates: []
+  hot_keys: []
+  shared_state: []

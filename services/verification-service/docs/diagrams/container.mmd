@@ -1,0 +1,7 @@
+%% archspec container diagram for verification-service
+flowchart LR
+  subgraph svc_box["verification-service"]
+    svc[verification-service]
+  end
+  up_worker-facade[worker-facade] -->|GetVerificationStatus| svc
+  svc -.-> store_verification-records[("in-memory: verification-records")]

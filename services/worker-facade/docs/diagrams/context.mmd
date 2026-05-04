@@ -1,0 +1,10 @@
+%% archspec context diagram for worker-facade
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["worker-facade"]
+    svc[worker-facade]
+  end
+  upstream_matching-service[matching-service] --> svc
+  svc --> downstream_portfolio-service[portfolio-service]
+  svc --> downstream_verification-service[verification-service]
+  svc --> downstream_worker-profile[worker-profile]

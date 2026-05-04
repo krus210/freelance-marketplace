@@ -53,3 +53,19 @@ domain/models.go     — pure domain structs; no external dependencies
 - `GetWorkerWithRating` is a stub — rating data (avg, count) is always returned as zero. Rating integration is not yet implemented.
 - `GetWorkersBatch` and `SearchBySkills` silently skip failed workers (log warning, continue). This is intentional partial-success behavior.
 - Proto-generated code lives in `gen/<service>/v1/`; import paths follow `github.com/sskorolev/freelance-marketplace/gen/<service>/v1`.
+<!-- archspec:claude-block:start -->
+
+## archspec
+
+This service uses the `archspec` plugin. Architecture is captured in
+`docs/SERVICE_MAP.yaml`. Diagrams and `docs/ARCHITECTURE.md` are generated.
+
+When editing code or planning a change:
+
+1. Read `docs/SERVICE_MAP.yaml` first.
+2. Run `/archspec:investigate` before non-trivial work.
+3. After editing `docs/SERVICE_MAP.yaml`, run `/archspec:sync`.
+4. Before merging, run `/archspec:validate` and address every BLOCK.
+5. Never hand-edit `docs/diagrams/*.mmd` or the managed region of `docs/ARCHITECTURE.md`.
+
+<!-- archspec:claude-block:end -->

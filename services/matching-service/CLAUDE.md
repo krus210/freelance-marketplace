@@ -60,3 +60,19 @@ This is one of 12 microservices in `github.com/sskorolev/freelance-marketplace`.
 - Domain errors are typed (e.g., `domain.ErrNotFound`); `handler/grpc.go` maps them to gRPC status codes.
 - Usecase interfaces (`MatchRepository`, `SkillAnalyzer`, `WorkerSearcher`, `RatingProvider`) are defined in `usecase/matching.go` — gateways and repository implement them.
 - Repeated string literals (NATS subjects, status strings) are defined as constants in the package that owns them.
+<!-- archspec:claude-block:start -->
+
+## archspec
+
+This service uses the `archspec` plugin. Architecture is captured in
+`docs/SERVICE_MAP.yaml`. Diagrams and `docs/ARCHITECTURE.md` are generated.
+
+When editing code or planning a change:
+
+1. Read `docs/SERVICE_MAP.yaml` first.
+2. Run `/archspec:investigate` before non-trivial work.
+3. After editing `docs/SERVICE_MAP.yaml`, run `/archspec:sync`.
+4. Before merging, run `/archspec:validate` and address every BLOCK.
+5. Never hand-edit `docs/diagrams/*.mmd` or the managed region of `docs/ARCHITECTURE.md`.
+
+<!-- archspec:claude-block:end -->

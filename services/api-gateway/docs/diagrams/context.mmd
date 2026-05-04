@@ -1,0 +1,8 @@
+%% archspec context diagram for api-gateway
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["api-gateway"]
+    svc[api-gateway]
+  end
+  upstream_todo-list-consumers[TODO-list-consumers] --> svc
+  svc --> downstream_task-service[task-service]

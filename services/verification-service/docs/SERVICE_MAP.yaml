@@ -1,0 +1,76 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: verification-service
+  team: freelance-marketplace
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace
+  domain: verification
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "store and manage worker identity verification records"
+    - "verify a worker's identity given a document type and document ID"
+    - "return the current verification status for a given worker"
+    - "seed initial verification data for known workers on startup"
+  invariants:
+    - "a worker's verified flag is only set to true after a successful Verify call with a non-empty document type and document ID"
+    - "no PII (document IDs) is persisted across restarts — storage is in-memory only"
+    - "GetVerificationStatus returns NotFound gRPC error for unknown workers"
+api:
+  version: 1
+  endpoints:
+    - name: GetVerificationStatus
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/verification/v1/verification.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: VerifyIdentity
+      protocol: gRPC
+      idempotency:
+        required: true
+        key_source: "metadata: x-idempotency-key"
+        storage: not-implemented
+      contract: proto/verification/v1/verification.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+  changelog: []
+dependencies:
+  upstream:
+    - name: worker-facade
+      protocol: gRPC
+      endpoints_used:
+        - GetVerificationStatus
+      discovered_via: monorepo-scan
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: verification-records
+      owned_by: this service
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: verification-service
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates:
+    - name: VerificationRecord
+      write_strategy: pessimistic
+  hot_keys: []
+  shared_state: []

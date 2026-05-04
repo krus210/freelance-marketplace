@@ -1,0 +1,8 @@
+%% archspec context diagram for verification-service
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["verification-service"]
+    svc[verification-service]
+  end
+  upstream_worker-facade[worker-facade] --> svc
+  svc -.-> storage_verification-records[("in-memory: verification-records")]

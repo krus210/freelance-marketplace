@@ -1,0 +1,74 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: notification-service
+  team: freelance-marketplace
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace/tree/master/services/notification-service
+  domain: notification
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "send job-offer notifications to workers when a match is found"
+    - "send arbitrary notifications (by type) to any recipient"
+    - "deduplicate incoming match.found events using MatchID/TaskID as dedup key"
+    - "expose a gRPC API for direct notification dispatch by other services"
+  invariants:
+    - "duplicate match.found events for the same MatchID (or TaskID) are silently dropped"
+    - "no PII is persisted — all state is in-memory and lost on restart"
+api:
+  version: 1
+  endpoints:
+    - name: SendOffer
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/notification/v1/notification.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: SendNotification
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/notification/v1/notification.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+  changelog: []
+dependencies:
+  upstream:
+    - name: TODO-list-consumers
+      discovered_via: k8s-todo
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: notification-dedup-store
+      owned_by: this service
+events:
+  published: []
+  consumed:
+    - topic: match.found
+      contract: not-documented
+      expected_version: 1
+consistency:
+  model: eventual
+  bounded_aggregate: notification-service
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants:
+    - "every match.found event is processed at most once per MatchID (or TaskID when MatchID is absent)"
+concurrency:
+  aggregates:
+    - name: MemoryNotification
+      write_strategy: pessimistic
+  hot_keys: []
+  shared_state: []

@@ -1,0 +1,40 @@
+%% archspec sequence diagram for worker-facade
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as worker-facade
+  participant portfolio-service as portfolio-service
+  participant verification-service as verification-service
+  participant worker-profile as worker-profile
+  client->>svc: gRPC GetWorker
+  svc->>portfolio-service: call (timeout TODO)
+  portfolio-service-->>svc: response
+  svc->>verification-service: call (timeout TODO)
+  verification-service-->>svc: response
+  svc->>worker-profile: call (timeout TODO)
+  worker-profile-->>svc: response
+  svc-->>client: response
+  client->>svc: gRPC GetWorkersBatch
+  svc->>portfolio-service: call (timeout TODO)
+  portfolio-service-->>svc: response
+  svc->>verification-service: call (timeout TODO)
+  verification-service-->>svc: response
+  svc->>worker-profile: call (timeout TODO)
+  worker-profile-->>svc: response
+  svc-->>client: response
+  client->>svc: gRPC GetWorkerWithRating
+  svc->>portfolio-service: call (timeout TODO)
+  portfolio-service-->>svc: response
+  svc->>verification-service: call (timeout TODO)
+  verification-service-->>svc: response
+  svc->>worker-profile: call (timeout TODO)
+  worker-profile-->>svc: response
+  svc-->>client: response
+  client->>svc: gRPC SearchBySkills
+  svc->>portfolio-service: call (timeout TODO)
+  portfolio-service-->>svc: response
+  svc->>verification-service: call (timeout TODO)
+  verification-service-->>svc: response
+  svc->>worker-profile: call (timeout TODO)
+  worker-profile-->>svc: response
+  svc-->>client: response

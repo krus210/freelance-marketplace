@@ -1,0 +1,6 @@
+%% archspec container diagram for skill-analyzer
+flowchart LR
+  subgraph svc_box["skill-analyzer"]
+    svc[skill-analyzer]
+  end
+  up_matching-service[matching-service] -->|AnalyzeText| svc

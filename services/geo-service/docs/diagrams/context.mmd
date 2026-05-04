@@ -1,0 +1,7 @@
+%% archspec context diagram for geo-service
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["geo-service"]
+    svc[geo-service]
+  end
+  svc -.-> storage_geo-data-store[("in-memory: geo-data-store")]

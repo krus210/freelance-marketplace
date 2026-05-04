@@ -1,0 +1,87 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: worker-profile
+  team: freelance-team
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace
+  domain: worker-identity
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "store and serve canonical worker identity data (name, skills, location, contact info)"
+    - "retrieve worker profiles by ID"
+    - "search workers by city and region (case-insensitive, empty-means-match-all semantics)"
+    - "update worker profiles via upsert"
+    - "seed fixture profiles for local development and testing"
+  invariants:
+    - "Skills slice is always deep-copied on read and write to prevent shared-state mutation"
+    - "SearchByPersonalData treats empty city/region as match-all (not as filter-out-unset)"
+    - "HasSkill comparison is case-sensitive by design (domain purity)"
+    - "Update is an upsert — no not-found error is returned for missing IDs"
+    - "No PII leaves this service boundary except via the declared gRPC API"
+api:
+  version: 1
+  endpoints:
+    - name: GetProfile
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/worker-profile/v1/profile.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: SearchByPersonalData
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/worker-profile/v1/profile.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: UpdateProfile
+      protocol: gRPC
+      idempotency:
+        required: true
+        key_source: "metadata: x-idempotency-key"
+        storage: "not-implemented"
+      contract: "proto/worker-profile/v1/profile.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+  changelog: []
+dependencies:
+  upstream:
+    - name: worker-facade
+      protocol: gRPC
+      endpoints_used:
+        - GetProfile
+      discovered_via: monorepo-scan
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: worker-profile-store
+      owned_by: "this service"
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: WorkerProfile
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates:
+    - name: WorkerProfile
+      write_strategy: pessimistic
+  hot_keys: []
+  shared_state: []

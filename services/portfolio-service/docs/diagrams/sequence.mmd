@@ -1,0 +1,15 @@
+%% archspec sequence diagram for portfolio-service
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as portfolio-service
+  participant portfolio-memory-store as in-memory:portfolio-memory-store
+  client->>svc: gRPC GetCompletedTasks
+  svc->>portfolio-memory-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetPortfolio
+  svc->>portfolio-memory-store: read
+  svc-->>client: response
+  client->>svc: gRPC SearchBySkills
+  svc->>portfolio-memory-store: read
+  svc-->>client: response

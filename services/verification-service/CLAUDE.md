@@ -56,3 +56,20 @@ main.go      — wires dependencies together
 - `VerificationRecord` — tracks whether a worker's identity has been verified, the method used (e.g., `"passport"`), and the timestamp.
 - `Verify(workerID, docType, docID)` use case — creates or updates a record; `docType` maps to the `Method` field.
 - `GetStatus(workerID)` — returns current verification state; returns `NotFound` gRPC error if worker doesn't exist.
+
+<!-- archspec:claude-block:start -->
+
+## archspec
+
+This service uses the `archspec` plugin. Architecture is captured in
+`docs/SERVICE_MAP.yaml`. Diagrams and `docs/ARCHITECTURE.md` are generated.
+
+When editing code or planning a change:
+
+1. Read `docs/SERVICE_MAP.yaml` first.
+2. Run `/archspec:investigate` before non-trivial work.
+3. After editing `docs/SERVICE_MAP.yaml`, run `/archspec:sync`.
+4. Before merging, run `/archspec:validate` and address every BLOCK.
+5. Never hand-edit `docs/diagrams/*.mmd` or the managed region of `docs/ARCHITECTURE.md`.
+
+<!-- archspec:claude-block:end -->

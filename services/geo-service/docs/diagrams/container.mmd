@@ -1,0 +1,6 @@
+%% archspec container diagram for geo-service
+flowchart LR
+  subgraph svc_box["geo-service"]
+    svc[geo-service]
+  end
+  svc -.-> store_geo-data-store[("in-memory: geo-data-store")]

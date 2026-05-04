@@ -1,0 +1,7 @@
+%% archspec container diagram for review-service
+flowchart LR
+  subgraph svc_box["review-service"]
+    svc[review-service]
+  end
+  up_matching-service[matching-service] -->|GetAverageRating| svc
+  svc -.-> store_review-store[("in-memory: review-store")]
