@@ -1,0 +1,6 @@
+%% archspec container diagram for config-service
+flowchart LR
+  subgraph svc_box["config-service"]
+    svc[config-service]
+  end
+  svc -.-> store_feature-flags-store[("in-memory: feature-flags-store")]

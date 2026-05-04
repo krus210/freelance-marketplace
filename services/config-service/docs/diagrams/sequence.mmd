@@ -1,0 +1,12 @@
+%% archspec sequence diagram for config-service
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as config-service
+  participant feature-flags-store as in-memory:feature-flags-store
+  client->>svc: gRPC GetFeatureFlag
+  svc->>feature-flags-store: read
+  svc-->>client: response
+  client->>svc: gRPC IsEnabled
+  svc->>feature-flags-store: read
+  svc-->>client: response

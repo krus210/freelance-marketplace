@@ -1,0 +1,66 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: config-service
+  team: freelance-team
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace
+  domain: config
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "serve feature flag lookup by name"
+    - "report whether a named feature flag is enabled"
+    - "store and manage feature flag definitions in-memory"
+  invariants:
+    - "flag names are unique and immutable within the store"
+    - "all endpoints are read-only and idempotent"
+    - "no PII is stored or returned"
+api:
+  version: 1
+  endpoints:
+    - name: GetFeatureFlag
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/config/v1/config.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: IsEnabled
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/config/v1/config.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+  changelog: []
+dependencies:
+  upstream: []
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: feature-flags-store
+      owned_by: "this service"
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: feature-flag
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates: []
+  hot_keys: []
+  shared_state: []
