@@ -8,12 +8,14 @@ service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc DeclineOffer(DeclineOfferRequest) returns (DeclineOfferResponse);
 }
 
 message CreateTaskRequest {
   string description = 1;
   string client_id = 2;
   string city = 3;
+  string city_id = 4;
 }
 
 message CreateTaskResponse {
@@ -32,6 +34,17 @@ message Task {
   string status = 5;
   string assigned_worker_id = 6;
   int32 reassignment_count = 7;
+  string city_id = 8;
+}
+
+message DeclineOfferRequest {
+  string task_id = 1;
+  string worker_id = 2;
+  string reason = 3;
+}
+
+message DeclineOfferResponse {
+  bool ok = 1;
 }
 
 message GetTaskResponse {
