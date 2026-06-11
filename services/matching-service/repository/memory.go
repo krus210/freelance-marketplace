@@ -7,17 +7,23 @@ import (
 	"github.com/sskorolev/freelance-marketplace/services/matching-service/domain"
 )
 
+const attemptKeyFmt = "%s:%d"
+
 type MemoryMatchRepository struct {
-	mu      sync.Mutex
-	results map[string]*domain.MatchResult
-	outbox  []*domain.OutboxEvent
-	seq     int
-	evtSeq  int
+	mu             sync.Mutex
+	results        map[string]*domain.MatchResult // matchID → result
+	taskMatches    map[string]string              // taskID → matchID (for CreatePendingIfAbsent)
+	attemptMatches map[string]string              // "taskID:attempt" → matchID
+	outbox         []*domain.OutboxEvent
+	seq            int
+	evtSeq         int
 }
 
 func NewMemoryMatchRepository() *MemoryMatchRepository {
 	return &MemoryMatchRepository{
-		results: make(map[string]*domain.MatchResult),
+		results:        make(map[string]*domain.MatchResult),
+		taskMatches:    make(map[string]string),
+		attemptMatches: make(map[string]string),
 	}
 }
 
@@ -35,10 +41,9 @@ func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID string) (matchID st
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	for _, result := range r.results {
-		if result.TaskID == taskID {
-			return result.MatchID, result.Status == domain.MatchStatusCompleted
-		}
+	if existing, ok := r.taskMatches[taskID]; ok {
+		m := r.results[existing]
+		return existing, m.Status == domain.MatchStatusCompleted
 	}
 
 	matchID = r.nextID()
@@ -47,10 +52,33 @@ func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID string) (matchID st
 		TaskID:  taskID,
 		Status:  domain.MatchStatusPending,
 	}
+	r.taskMatches[taskID] = matchID
 	return matchID, false
 }
 
-func (r *MemoryMatchRepository) CompleteWithEvent(matchID string, candidates []domain.MatchCandidate, payload []byte, subject string) bool {
+// CreateAttemptPendingIfAbsent creates a new pending match for a specific reassignment attempt.
+// Key: "taskID:attempt" — disjoint from CreatePendingIfAbsent's "taskID" key.
+func (r *MemoryMatchRepository) CreateAttemptPendingIfAbsent(taskID string, attempt int32) (matchID string, alreadyCompleted bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	key := fmt.Sprintf(attemptKeyFmt, taskID, attempt)
+	if existing, ok := r.attemptMatches[key]; ok {
+		m := r.results[existing]
+		return existing, m.Status == domain.MatchStatusCompleted
+	}
+
+	matchID = r.nextID()
+	r.results[matchID] = &domain.MatchResult{
+		MatchID: matchID,
+		TaskID:  taskID,
+		Status:  domain.MatchStatusPending,
+	}
+	r.attemptMatches[key] = matchID
+	return matchID, false
+}
+
+func (r *MemoryMatchRepository) CompleteWithEvent(matchID string, candidates []domain.MatchCandidate, payload []byte, subject string, clientID string, taskCityID string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -64,6 +92,8 @@ func (r *MemoryMatchRepository) CompleteWithEvent(matchID string, candidates []d
 
 	existing.Candidates = append([]domain.MatchCandidate(nil), candidates...)
 	existing.Status = domain.MatchStatusCompleted
+	existing.ClientID = clientID
+	existing.TaskCityID = taskCityID
 
 	evtID := r.nextEventID()
 	r.outbox = append(r.outbox, &domain.OutboxEvent{
@@ -74,6 +104,22 @@ func (r *MemoryMatchRepository) CompleteWithEvent(matchID string, candidates []d
 	return true
 }
 
+// GetCandidatesByTaskID returns the snapshot stored for the initial task match.
+func (r *MemoryMatchRepository) GetCandidatesByTaskID(taskID string) ([]domain.MatchCandidate, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	matchID, ok := r.taskMatches[taskID]
+	if !ok {
+		return nil, nil
+	}
+	m := r.results[matchID]
+	if m.Status != domain.MatchStatusCompleted {
+		return nil, nil
+	}
+	return append([]domain.MatchCandidate(nil), m.Candidates...), nil
+}
+
 func (r *MemoryMatchRepository) GetByID(id string) (*domain.MatchResult, error) {
 	r.mu.Lock()
 	result, ok := r.results[id]
@@ -81,10 +127,10 @@ func (r *MemoryMatchRepository) GetByID(id string) (*domain.MatchResult, error) 
 		r.mu.Unlock()
 		return nil, domain.NewMatchNotFound(id)
 	}
-	copy := *result
-	copy.Candidates = append([]domain.MatchCandidate(nil), result.Candidates...)
+	cp := *result
+	cp.Candidates = append([]domain.MatchCandidate(nil), result.Candidates...)
 	r.mu.Unlock()
-	return &copy, nil
+	return &cp, nil
 }
 
 func (r *MemoryMatchRepository) PollEvents() []domain.OutboxEvent {

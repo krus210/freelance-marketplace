@@ -26,6 +26,7 @@ const (
 	defaultSkillAnalyzerAddr = "localhost:50059"
 	defaultWorkerFacadeAddr  = "localhost:50054"
 	defaultReviewServiceAddr = "localhost:50058"
+	defaultGeoServiceAddr    = "localhost:50060"
 	defaultNATSURL           = "nats://localhost:4222"
 )
 
@@ -34,6 +35,7 @@ func main() {
 	skillAnalyzerAddr := getEnvOrDefault("SKILL_ANALYZER_ADDR", defaultSkillAnalyzerAddr)
 	workerFacadeAddr := getEnvOrDefault("WORKER_FACADE_ADDR", defaultWorkerFacadeAddr)
 	reviewServiceAddr := getEnvOrDefault("REVIEW_SERVICE_ADDR", defaultReviewServiceAddr)
+	geoServiceAddr := getEnvOrDefault("GEO_SERVICE_ADDR", defaultGeoServiceAddr)
 	natsURL := getEnvOrDefault("NATS_URL", defaultNATSURL)
 
 	dialOpts := grpc.WithTransportCredentials(insecure.NewCredentials())
@@ -60,6 +62,11 @@ func main() {
 	searcherGW := gateway.NewWorkerFacadeGateway(workerfacadev1.NewWorkerFacadeServiceClient(workerFacadeConn))
 	ratingsGW := gateway.NewReviewGateway(reviewv1.NewReviewServiceClient(reviewConn))
 
+	geoGW, err := gateway.NewGeoServiceGateway(geoServiceAddr)
+	if err != nil {
+		log.Printf("WARNING: failed to init geo-service client at %s: %v (geo disabled)", geoServiceAddr, err)
+	}
+
 	nc, err := nats.Connect(natsURL)
 	if err != nil {
 		log.Printf("WARNING: failed to connect to NATS at %s: %v (continuing without NATS)", natsURL, err)
@@ -69,13 +76,16 @@ func main() {
 	}
 
 	repo := repository.NewMemoryMatchRepository()
-	uc := usecase.NewMatchingUseCase(repo, analyzerGW, searcherGW, ratingsGW)
+	uc := usecase.NewMatchingUseCase(repo, analyzerGW, searcherGW, ratingsGW, geoGW)
 	h := handler.NewMatchingHandler(uc)
 
 	if nc != nil {
 		subscriber := infra.NewNATSSubscriber(nc)
 		if err := subscriber.SubscribeTaskCreated(uc); err != nil {
 			log.Printf("WARNING: failed to subscribe to task.created: %v", err)
+		}
+		if err := subscriber.SubscribeOfferDeclined(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to offer.declined: %v", err)
 		}
 
 		outbox := infra.NewOutboxPublisher(nc, repo)

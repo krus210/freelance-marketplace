@@ -14,6 +14,8 @@ type MatchCandidate struct {
 type MatchResult struct {
 	MatchID    string
 	TaskID     string
+	ClientID   string
+	TaskCityID string
 	Candidates []MatchCandidate
 	Status     string
 }
@@ -39,18 +41,23 @@ type TaskCreatedEvent struct {
 	Description string
 	ClientID    string
 	City        string
+	CityID      string
 }
 
 type MatchFoundEvent struct {
 	TaskID     string
 	WorkerID   string
 	WorkerName string
+	MatchID    string
+	ClientID   string
+	Attempt    int32
 }
 
 type WorkerInfo struct {
 	ID     string
 	Name   string
 	Skills []string
+	CityID string
 }
 
 type AnalysisResult struct {
