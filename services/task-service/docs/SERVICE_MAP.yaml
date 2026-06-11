@@ -79,6 +79,7 @@ dependencies:
         - CreateTask
         - GetTask
         - ListTasks
+        - DeclineOffer
       discovered_via: monorepo-scan
     - name: matching-service
       discovered_via: manual
