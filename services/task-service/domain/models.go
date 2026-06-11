@@ -1,6 +1,14 @@
 package domain
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrNotFound   = errors.New("not found")
+	ErrInvalidInput = errors.New("invalid input")
+)
 
 const (
 	TaskStatusOpen     = "open"
@@ -22,6 +30,7 @@ type Task struct {
 	Description       string
 	ClientID          string
 	City              string
+	CityID            string
 	Status            string
 	AssignedWorkerID  string
 	ReassignmentCount int32

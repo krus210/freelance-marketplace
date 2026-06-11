@@ -2,17 +2,22 @@ package handler
 
 import (
 	"context"
+	"errors"
 
 	taskv1 "github.com/sskorolev/freelance-marketplace/gen/task/v1"
 	"github.com/sskorolev/freelance-marketplace/services/task-service/domain"
+	"github.com/sskorolev/freelance-marketplace/services/task-service/usecase"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 type TaskUseCase interface {
-	CreateTask(description, clientID, city string) (string, error)
+	CreateTask(description, clientID, city, cityID string) (string, error)
 	GetTask(id string) (*domain.Task, error)
 	ListTasks(clientID string) ([]domain.Task, error)
+	DeclineOffer(taskID, workerID, reason string) (bool, error)
+	HandleMatchFound(taskID, workerID string) error
+	HandleMatchExhausted(taskID string) error
 }
 
 type TaskHandler struct {
@@ -25,8 +30,11 @@ func NewTaskHandler(uc TaskUseCase) *TaskHandler {
 }
 
 func (h *TaskHandler) CreateTask(ctx context.Context, req *taskv1.CreateTaskRequest) (*taskv1.CreateTaskResponse, error) {
-	taskID, err := h.uc.CreateTask(req.GetDescription(), req.GetClientId(), req.GetCity())
+	taskID, err := h.uc.CreateTask(req.GetDescription(), req.GetClientId(), req.GetCity(), req.GetCityId())
 	if err != nil {
+		if errors.Is(err, domain.ErrInvalidInput) {
+			return nil, status.Errorf(codes.InvalidArgument, "create task: %v", err)
+		}
 		return nil, status.Errorf(codes.Internal, "create task: %v", err)
 	}
 	return &taskv1.CreateTaskResponse{TaskId: taskID}, nil
@@ -53,12 +61,33 @@ func (h *TaskHandler) ListTasks(ctx context.Context, req *taskv1.ListTasksReques
 	return &taskv1.ListTasksResponse{Tasks: protoTasks}, nil
 }
 
+func (h *TaskHandler) DeclineOffer(ctx context.Context, req *taskv1.DeclineOfferRequest) (*taskv1.DeclineOfferResponse, error) {
+	if req.GetTaskId() == "" || req.GetWorkerId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "task_id and worker_id are required")
+	}
+	ok, err := h.uc.DeclineOffer(req.GetTaskId(), req.GetWorkerId(), req.GetReason())
+	if err != nil {
+		switch {
+		case errors.Is(err, domain.ErrNotFound):
+			return nil, status.Error(codes.NotFound, err.Error())
+		case errors.Is(err, usecase.ErrWrongWorker):
+			return nil, status.Error(codes.PermissionDenied, err.Error())
+		case errors.Is(err, usecase.ErrTerminalTask):
+			return nil, status.Error(codes.FailedPrecondition, err.Error())
+		default:
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+	}
+	return &taskv1.DeclineOfferResponse{Ok: ok}, nil
+}
+
 func domainToProto(t *domain.Task) *taskv1.Task {
 	return &taskv1.Task{
 		Id:                t.ID,
 		Description:       t.Description,
 		ClientId:          t.ClientID,
 		City:              t.City,
+		CityId:            t.CityID,
 		Status:            t.Status,
 		AssignedWorkerId:  t.AssignedWorkerID,
 		ReassignmentCount: t.ReassignmentCount,

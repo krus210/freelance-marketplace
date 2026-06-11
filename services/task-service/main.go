@@ -50,6 +50,18 @@ func main() {
 		defer cancel()
 		go outbox.Start(ctx)
 		log.Printf("outbox publisher started")
+
+		sub := infra.NewTaskEventSubscriber(uc)
+		nc.Subscribe("match.found", func(msg *nats.Msg) {
+			if err := sub.HandleMatchFound(msg.Data); err != nil {
+				log.Printf("match.found handler error: %v", err)
+			}
+		})
+		nc.Subscribe("match.exhausted", func(msg *nats.Msg) {
+			if err := sub.HandleMatchExhausted(msg.Data); err != nil {
+				log.Printf("match.exhausted handler error: %v", err)
+			}
+		})
 	}
 
 	lis, err := net.Listen("tcp", ":"+port)
