@@ -17,12 +17,17 @@ service:
     - "consume task.created NATS events and trigger worker matching pipeline"
     - "extract required skills from task description via skill-analyzer gRPC"
     - "search candidate workers by skills via worker-facade gRPC (limit 10)"
-    - "rank candidates by average rating fetched from review-service gRPC"
+    - "rank candidates by average rating; use geo distance (GetDistancesBatch) as tie-breaker for equal ratings"
     - "persist match results and publish match.found events via in-memory outbox"
+    - "reuse candidate snapshot from initial match.found on all reassignment attempts; never re-run the pipeline"
+    - "consume offer.declined events and dispatch next candidate from snapshot"
+    - "publish match.exhausted when snapshot has no candidate at the requested attempt index"
   invariants:
     - "CreatePendingIfAbsent + CompleteWithEvent are mutex-protected — duplicate task.created events produce exactly one match"
     - "match.found is only published after the match record is marked completed in the outbox"
     - "no PII leaves this service — only worker_id, worker_name, and match_id are published"
+    - "candidate snapshot is taken once at task.created processing time and reused for all subsequent reassignment attempts; the pipeline (SkillAnalyzer + WorkerSearcher + RatingProvider + GeoDistanceProvider) is never re-run on offer.declined"
+    - "per-attempt dedup key is (task_id, attempt) via CreateAttemptPendingIfAbsent — this is a NEW MatchRepository method"
 
 api:
   version: 1
@@ -66,6 +71,11 @@ dependencies:
         retries: 0
         fallback: "none"
         on_failure: propagate
+      - service: geo-service
+        timeout: "3s"
+        retries: 0
+        fallback: "if geo-service call fails, log warning and use worker_id as stable secondary sort (city_id is always present on the task, so this covers only geo-service unavailability, not missing city_id)"
+        on_failure: "degraded (geo tie-breaking skipped, not propagated)"
     async: []
   storage:
     - type: in-memory
@@ -77,8 +87,14 @@ events:
     - topic: match.found
       contract: "not-documented"
       version: 1
+    - topic: match.exhausted
+      contract: "not-documented"
+      version: 1
   consumed:
     - topic: task.created
+      contract: "not-documented"
+      expected_version: 1
+    - topic: offer.declined
       contract: "not-documented"
       expected_version: 1
 
@@ -90,8 +106,26 @@ consistency:
   read_path:
     consistency: eventual
   cross_service_invariants:
-    - "every task.created eventually produces exactly one match.found (or is silently dropped when no rated candidates exist)"
+    - "every task.created eventually produces exactly one match.found OR one match.exhausted (never both, never neither); zero-candidate tasks publish match.exhausted immediately without going through offer.declined"
     - "duplicate task.created processing is prevented via CAS on task_id (CreatePendingIfAbsent mutex guard)"
+    - "offer.declined with attempt N produces exactly one match.found (attempt N+1) or one match.exhausted, never both"
+    - "match.found for attempt > 0 carries client_id so notification-service can notify the client"
+edge_cases:
+  - id: EC-005
+    description: "when worker city_id is absent in WorkerInfo, treat that worker as max distance in the geo tie-breaker group; must not silently collapse ALL workers to default distance"
+    test: "services/matching-service/usecase/matching_geo_test.go::TestEC005_WorkerMissingCityID"
+  - id: EC-006
+    description: "CreateTask with absent city_id must be rejected by task-service with INVALID_ARGUMENT before any persistence; city_id is required (OQ-3 resolved)"
+    test: "services/task-service/usecase/task_test.go::TestEC006_CreateTaskMissingCityID"
+  - id: EC-007
+    description: "offer.declined with attempt=2 when snapshot has only 2 candidates (indices 0 and 1) must publish match.exhausted, not panic on out-of-bounds"
+    test: "services/matching-service/usecase/matching_reassign_test.go::TestEC007_SnapshotExhausted"
+  - id: EC-008
+    description: "duplicate offer.declined{task_id=T1, attempt=1} delivered twice (at-least-once): second delivery must be a no-op (CreateAttemptPendingIfAbsent returns alreadyCompleted=true)"
+    test: "services/matching-service/usecase/matching_reassign_test.go::TestEC008_DuplicateOfferDeclined"
+  - id: EC-009
+    description: "initial match (attempt=0) finds no candidates → snapshot is empty → first offer.declined with attempt=1 must publish match.exhausted, not panic"
+    test: "services/matching-service/usecase/matching_reassign_test.go::TestEC009_EmptySnapshot"
 
 concurrency:
   aggregates:

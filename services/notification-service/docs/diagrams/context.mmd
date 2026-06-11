@@ -7,3 +7,4 @@ flowchart LR
   upstream_todo-list-consumers[TODO-list-consumers] --> svc
   svc -.-> storage_notification-dedup-store[("in-memory: notification-dedup-store")]
   topic_in_match-found>match.found] ==>|consume| svc
+  topic_in_task-failed>task.failed] ==>|consume| svc

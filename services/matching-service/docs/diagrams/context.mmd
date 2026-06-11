@@ -4,9 +4,12 @@ flowchart LR
   subgraph this["matching-service"]
     svc[matching-service]
   end
+  svc --> downstream_geo-service[geo-service]
   svc --> downstream_review-service[review-service]
   svc --> downstream_skill-analyzer[skill-analyzer]
   svc --> downstream_worker-facade[worker-facade]
   svc -.-> storage_match-store[("in-memory: match-store")]
+  svc ==>|publish| topic_match-exhausted>match.exhausted]
   svc ==>|publish| topic_match-found>match.found]
+  topic_in_offer-declined>offer.declined] ==>|consume| svc
   topic_in_task-created>task.created] ==>|consume| svc

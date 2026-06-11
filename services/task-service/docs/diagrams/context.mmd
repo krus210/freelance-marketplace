@@ -5,5 +5,10 @@ flowchart LR
     svc[task-service]
   end
   upstream_api-gateway[api-gateway] --> svc
+  upstream_matching-service[matching-service] --> svc
   svc -.-> storage_task-store[("in-memory: task-store")]
+  svc ==>|publish| topic_offer-declined>offer.declined]
   svc ==>|publish| topic_task-created>task.created]
+  svc ==>|publish| topic_task-failed>task.failed]
+  topic_in_match-exhausted>match.exhausted] ==>|consume| svc
+  topic_in_match-found>match.found] ==>|consume| svc

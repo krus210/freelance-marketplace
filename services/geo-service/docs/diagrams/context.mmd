@@ -4,4 +4,5 @@ flowchart LR
   subgraph this["geo-service"]
     svc[geo-service]
   end
+  upstream_matching-service[matching-service] --> svc
   svc -.-> storage_geo-data-store[("in-memory: geo-data-store")]

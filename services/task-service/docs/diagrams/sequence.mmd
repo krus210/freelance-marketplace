@@ -8,7 +8,16 @@ sequenceDiagram
   client->>svc: gRPC CreateTask
   Note over svc: read X-Idempotency-Key
   svc->>task-store: write
+  svc->>events: publish offer.declined (v1)
   svc->>events: publish task.created (v1)
+  svc->>events: publish task.failed (v1)
+  svc-->>client: response
+  client->>svc: gRPC DeclineOffer
+  Note over svc: read X-Idempotency-Key
+  svc->>task-store: write
+  svc->>events: publish offer.declined (v1)
+  svc->>events: publish task.created (v1)
+  svc->>events: publish task.failed (v1)
   svc-->>client: response
   client->>svc: gRPC GetTask
   svc->>task-store: read

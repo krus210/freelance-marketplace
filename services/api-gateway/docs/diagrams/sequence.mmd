@@ -5,26 +5,30 @@ sequenceDiagram
   participant svc as api-gateway
   participant task-service as task-service
   client->>svc: gRPC GatewayService/CreateTask
-  svc->>task-service: call (timeout TODO)
+  svc->>task-service: call (timeout 5s)
   task-service-->>svc: response
   svc-->>client: response
   client->>svc: gRPC GatewayService/GetTask
-  svc->>task-service: call (timeout TODO)
+  svc->>task-service: call (timeout 5s)
   task-service-->>svc: response
   svc-->>client: response
   client->>svc: gRPC GatewayService/ListTasks
-  svc->>task-service: call (timeout TODO)
+  svc->>task-service: call (timeout 5s)
   task-service-->>svc: response
   svc-->>client: response
   client->>svc: HTTP GET /api/v1/tasks (ListTasks)
-  svc->>task-service: call (timeout TODO)
+  svc->>task-service: call (timeout 5s)
   task-service-->>svc: response
   svc-->>client: response
   client->>svc: HTTP GET /api/v1/tasks/{task_id} (GetTask)
-  svc->>task-service: call (timeout TODO)
+  svc->>task-service: call (timeout 5s)
   task-service-->>svc: response
   svc-->>client: response
   client->>svc: HTTP POST /api/v1/tasks (CreateTask)
-  svc->>task-service: call (timeout TODO)
+  svc->>task-service: call (timeout 5s)
+  task-service-->>svc: response
+  svc-->>client: response
+  client->>svc: HTTP POST /api/v1/tasks/{task_id}/decline-offer (DeclineOffer)
+  svc->>task-service: call (timeout 5s)
   task-service-->>svc: response
   svc-->>client: response

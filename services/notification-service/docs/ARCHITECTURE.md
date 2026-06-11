@@ -12,11 +12,14 @@
 ## Responsibilities
 - send job-offer notifications to workers when a match is found
 - send arbitrary notifications (by type) to any recipient
-- deduplicate incoming match.found events using MatchID/TaskID as dedup key
+- deduplicate incoming match.found events using MatchID as dedup key
 - expose a gRPC API for direct notification dispatch by other services
+- when match.found has attempt > 0, also send a reassignment notification to client_id
+- subscribe to task.failed and notify the task's client
 
 ## Invariants
-- duplicate match.found events for the same MatchID (or TaskID) are silently dropped
+- duplicate match.found events for the same MatchID are silently dropped; REMOVE the TaskID-based fallback dedup — multiple match.found events for the same task_id with different MatchIDs must each be processed independently (reassignment flow)
+- task.failed events are deduplicated by task_id (in-memory set) — only the first task.failed per task_id triggers a client notification; prevents double-notify from the two possible task.failed triggers (limit exhausted + snapshot exhausted)
 - no PII is persisted — all state is in-memory and lost on restart
 
 ## API
@@ -42,6 +45,7 @@ _None._
 
 **Consumed:**
 - match.found (≥ v1)
+- task.failed (≥ v1)
 
 ## Consistency
 - **Model:** eventual

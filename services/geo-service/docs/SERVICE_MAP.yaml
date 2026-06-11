@@ -67,7 +67,9 @@ api:
         availability: not-measured
   changelog: []
 dependencies:
-  upstream: []
+  upstream:
+    - name: matching-service
+      discovered_via: manual
   downstream:
     sync: []
     async: []

@@ -3,6 +3,7 @@ sequenceDiagram
   autonumber
   participant client as Client
   participant svc as matching-service
+  participant geo-service as geo-service
   participant review-service as review-service
   participant skill-analyzer as skill-analyzer
   participant worker-facade as worker-facade
@@ -10,20 +11,24 @@ sequenceDiagram
   participant events as message-bus
   client->>svc: gRPC FindMatch
   Note over svc: read X-Idempotency-Key
-  svc->>review-service: call (timeout TODO)
+  svc->>geo-service: call (timeout 3s)
+  geo-service-->>svc: response
+  svc->>review-service: call (timeout 5s)
   review-service-->>svc: response
-  svc->>skill-analyzer: call (timeout TODO)
+  svc->>skill-analyzer: call (timeout 5s)
   skill-analyzer-->>svc: response
-  svc->>worker-facade: call (timeout TODO)
+  svc->>worker-facade: call (timeout 5s)
   worker-facade-->>svc: response
   svc->>match-store: read
   svc-->>client: response
   client->>svc: gRPC GetMatchResult
-  svc->>review-service: call (timeout TODO)
+  svc->>geo-service: call (timeout 3s)
+  geo-service-->>svc: response
+  svc->>review-service: call (timeout 5s)
   review-service-->>svc: response
-  svc->>skill-analyzer: call (timeout TODO)
+  svc->>skill-analyzer: call (timeout 5s)
   skill-analyzer-->>svc: response
-  svc->>worker-facade: call (timeout TODO)
+  svc->>worker-facade: call (timeout 5s)
   worker-facade-->>svc: response
   svc->>match-store: read
   svc-->>client: response

@@ -15,10 +15,13 @@ service:
   responsibilities:
     - "send job-offer notifications to workers when a match is found"
     - "send arbitrary notifications (by type) to any recipient"
-    - "deduplicate incoming match.found events using MatchID/TaskID as dedup key"
+    - "deduplicate incoming match.found events using MatchID as dedup key"
     - "expose a gRPC API for direct notification dispatch by other services"
+    - "when match.found has attempt > 0, also send a reassignment notification to client_id"
+    - "subscribe to task.failed and notify the task's client"
   invariants:
-    - "duplicate match.found events for the same MatchID (or TaskID) are silently dropped"
+    - "duplicate match.found events for the same MatchID are silently dropped; REMOVE the TaskID-based fallback dedup — multiple match.found events for the same task_id with different MatchIDs must each be processed independently (reassignment flow)"
+    - "task.failed events are deduplicated by task_id (in-memory set) — only the first task.failed per task_id triggers a client notification; prevents double-notify from the two possible task.failed triggers (limit exhausted + snapshot exhausted)"
     - "no PII is persisted — all state is in-memory and lost on restart"
 api:
   version: 1
@@ -57,6 +60,9 @@ events:
     - topic: match.found
       contract: not-documented
       expected_version: 1
+    - topic: task.failed
+      contract: not-documented
+      expected_version: 1
 consistency:
   model: eventual
   bounded_aggregate: notification-service
@@ -65,7 +71,17 @@ consistency:
   read_path:
     consistency: eventual
   cross_service_invariants:
-    - "every match.found event is processed at most once per MatchID (or TaskID when MatchID is absent)"
+    - "every match.found event is processed at most once per MatchID"
+edge_cases:
+  - id: EC-010
+    description: "match.found with attempt=1 but missing client_id must not crash; log error and skip client notification (offer to worker still sent)"
+    test: "services/notification-service/usecase/notification_reassign_test.go::TestEC010_MissingClientID"
+  - id: EC-014
+    description: "notification-service dedup key must be match_id only (not task_id fallback); second match.found for same task with new match_id must not be deduplicated"
+    test: "services/notification-service/usecase/notification_reassign_test.go::TestEC014_NoTaskIDFallbackDedup"
+  - id: EC-015
+    description: "task.failed delivered twice for same task_id (from both limit-exceeded path and snapshot-exhausted path): second delivery must be silently dropped (dedup on task_id)"
+    test: "services/notification-service/usecase/notification_reassign_test.go::TestEC015_DuplicateTaskFailed"
 concurrency:
   aggregates:
     - name: MemoryNotification

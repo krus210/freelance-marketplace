@@ -18,10 +18,17 @@ service:
     - "list all tasks"
     - "publish task.created events via outbox"
     - "enforce task status transitions"
+    - "decline task offers and trigger re-matching via outbox event"
+    - "fail task after 3 reassignments or when matching snapshot is exhausted"
+    - "track assigned worker by consuming match.found events"
+    - "validate city_id is present on CreateTask; reject with INVALID_ARGUMENT if absent"
   invariants:
     - "every write goes through the outbox"
     - "only open tasks can be assigned"
     - "task IDs are unique and immutable"
+    - "task can only be declined by its currently assigned worker (AssignedWorkerID must match)"
+    - "offer.declined is not emitted when reassignment_count >= 3; task.failed is emitted instead"
+    - "task.Status transitions: open → assigned (via match.found), assigned → open (via offer.declined), assigned/open → failed"
 api:
   version: 1
   endpoints:
@@ -51,7 +58,19 @@ api:
       sla:
         p99_latency: "100ms"
         availability: "99.9%"
-  changelog: []
+    - name: DeclineOffer
+      protocol: gRPC
+      idempotency:
+        required: true
+        key_source: "fields: task_id + worker_id (worker_id sourced from JWT by api-gateway, not from client body)"
+        storage: "in-memory set: declined_set[(task_id, worker_id)] — checked under the same mutex as the task update; second call with same (task_id, worker_id) returns ok=true without mutating state"
+      contract: "proto/task/v1/task.proto"
+      sla:
+        p99_latency: "500ms"
+        availability: "99.9%"
+  changelog:
+    - date: "2026-06-11"
+      change: "added DeclineOffer RPC; added city_id field to CreateTaskRequest"
 dependencies:
   upstream:
     - name: api-gateway
@@ -61,6 +80,8 @@ dependencies:
         - GetTask
         - ListTasks
       discovered_via: monorepo-scan
+    - name: matching-service
+      discovered_via: manual
   downstream:
     sync: []
     async: []
@@ -73,7 +94,19 @@ events:
     - topic: task.created
       contract: "not-documented"
       version: 1
-  consumed: []
+    - topic: offer.declined
+      contract: "not-documented"
+      version: 1
+    - topic: task.failed
+      contract: "not-documented"
+      version: 1
+  consumed:
+    - topic: match.found
+      contract: "not-documented"
+      expected_version: 1
+    - topic: match.exhausted
+      contract: "not-documented"
+      expected_version: 1
 consistency:
   model: eventual
   bounded_aggregate: task
@@ -81,7 +114,22 @@ consistency:
     pattern: outbox
   read_path:
     consistency: eventual
-  cross_service_invariants: []
+  cross_service_invariants:
+    - "reassignment_count is incremented only in task-service; matching-service never mutates it"
+    - "task.failed is published exactly once per task, from the outbox, after the Status = failed write"
+edge_cases:
+  - id: EC-001
+    description: "when task.created processing finds zero candidates (no workers match skills), the task currently stays open indefinitely; this must eventually produce task.failed after the snapshot is confirmed empty"
+    test: "services/task-service/usecase/task_decline_test.go::TestEC001_NoInitialCandidates"
+  - id: EC-002
+    description: "DeclineOffer with worker_id that does not match task.AssignedWorkerID must return NOT_FOUND/PERMISSION_DENIED, not increment reassignment_count"
+    test: "services/task-service/usecase/task_decline_test.go::TestEC002_WrongWorkerDeclines"
+  - id: EC-003
+    description: "DeclineOffer on a task with Status=failed must return an error, not increment reassignment_count (terminal state is immutable)"
+    test: "services/task-service/usecase/task_decline_test.go::TestEC003_DeclineFailedTask"
+  - id: EC-004
+    description: "match.found and match.exhausted subscriber in task-service: a replayed match.found must be idempotent (AssignedWorkerID is already set to the same worker_id — second apply is a no-op)"
+    test: "services/task-service/infra/subscriber_test.go::TestEC004_DuplicateMatchFoundIdempotent"
 concurrency:
   aggregates:
     - name: task

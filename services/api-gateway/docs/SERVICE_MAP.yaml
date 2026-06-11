@@ -18,6 +18,7 @@ service:
     - expose REST API at /api/v1/tasks for create, get, and list operations
     - expose GatewayService gRPC API mirroring the same operations
     - hold no domain state — delegate all persistence to downstream services
+    - route offer-decline requests to task-service
   invariants:
     - no PII or business state is stored in this service
     - every request is forwarded to task-service; no local mutations
@@ -73,7 +74,17 @@ api:
       sla:
         p99_latency: not-measured
         availability: not-measured
-  changelog: []
+    - name: POST /api/v1/tasks/{task_id}/decline-offer (DeclineOffer)
+      protocol: HTTP
+      idempotency:
+        required: false
+      contract: proto/api-gateway/v1/gateway.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+  changelog:
+    - date: "2026-06-11"
+      change: "added POST /api/v1/tasks/{task_id}/decline-offer endpoint"
 dependencies:
   upstream:
     - name: TODO-list-consumers

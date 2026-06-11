@@ -15,6 +15,7 @@
 - expose REST API at /api/v1/tasks for create, get, and list operations
 - expose GatewayService gRPC API mirroring the same operations
 - hold no domain state — delegate all persistence to downstream services
+- route offer-decline requests to task-service
 
 ## Invariants
 - no PII or business state is stored in this service
@@ -31,10 +32,11 @@ Version: 1
 | GET /api/v1/tasks (ListTasks) | HTTP | no | not-measured |
 | GET /api/v1/tasks/{task_id} (GetTask) | HTTP | no | not-measured |
 | POST /api/v1/tasks (CreateTask) | HTTP | no | not-measured |
+| POST /api/v1/tasks/{task_id}/decline-offer (DeclineOffer) | HTTP | no | not-measured |
 
 ## Dependencies
 ### Sync downstream
-- **task-service** — timeout TODO, retries 0, fallback `none`
+- **task-service** — timeout 5s, retries 0, fallback `none`
 
 ### Async downstream
 _None._
