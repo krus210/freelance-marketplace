@@ -105,8 +105,8 @@ func (uc *TaskUseCase) DeclineOffer(taskID, workerID, reason string) (bool, erro
 		return false, ErrWrongWorker
 	}
 
-	task.ReassignmentCount++
-
+	// Archplan §Sequence line 128: check count BEFORE incrementing.
+	// count 0,1,2 → increment then reassign; count==3 (already had 3 reassignments) → fail.
 	if task.ReassignmentCount >= MaxReassignments {
 		task.Status = StatusFailed
 		task.AssignedWorkerID = ""
@@ -121,6 +121,7 @@ func (uc *TaskUseCase) DeclineOffer(taskID, workerID, reason string) (bool, erro
 		return true, nil
 	}
 
+	task.ReassignmentCount++
 	task.Status = StatusOpen
 	task.AssignedWorkerID = ""
 	payload, _ := json.Marshal(map[string]interface{}{
@@ -133,7 +134,8 @@ func (uc *TaskUseCase) DeclineOffer(taskID, workerID, reason string) (bool, erro
 	if err != nil {
 		return false, err
 	}
-	return !alreadyDeclined || true, nil
+	_ = alreadyDeclined
+	return true, nil
 }
 
 // HandleMatchFound processes a match.found event: assigns the task to the worker.

@@ -7,10 +7,7 @@ import (
 	"github.com/sskorolev/freelance-marketplace/services/notification-service/domain"
 )
 
-var (
-	ErrMissingClientID  = errors.New("client_id is required")
-	ErrMissingMatchID   = errors.New("match_id is required")
-)
+var ErrMissingMatchID = errors.New("match_id is required")
 
 type IDGenerator interface {
 	NextID() string
@@ -48,9 +45,6 @@ func (uc *NotificationUseCase) SendNotification(notifType, recipientID, title st
 }
 
 func (uc *NotificationUseCase) HandleMatchFound(event domain.MatchFoundEvent) error {
-	if event.ClientID == "" {
-		return ErrMissingClientID
-	}
 	if event.MatchID == "" {
 		return ErrMissingMatchID
 	}
@@ -60,14 +54,24 @@ func (uc *NotificationUseCase) HandleMatchFound(event domain.MatchFoundEvent) er
 		return nil
 	}
 
-	log.Printf("Sending offer to worker %s for task %s (attempt %d, client %s)",
-		event.WorkerID, event.TaskID, event.Attempt, event.ClientID)
+	// Send worker offer (always).
+	log.Printf("Sending offer to worker %s for task %s (attempt %d)",
+		event.WorkerID, event.TaskID, event.Attempt)
+
+	// Send client reassignment notification when attempt > 0 and client_id is known.
+	if event.Attempt > 0 && event.ClientID != "" {
+		log.Printf("Notifying client %s: task %s was reassigned (attempt %d)",
+			event.ClientID, event.TaskID, event.Attempt)
+	} else if event.ClientID == "" {
+		log.Printf("WARNING: match.found for task %s has no client_id; skipping client notification", event.TaskID)
+	}
+
 	return nil
 }
 
 func (uc *NotificationUseCase) HandleTaskFailed(event domain.TaskFailedEvent) error {
 	if event.ClientID == "" {
-		return ErrMissingClientID
+		return errors.New("client_id is required")
 	}
 
 	if uc.failedStore.IsTaskFailed(event.TaskID) {

@@ -41,7 +41,7 @@ func newUC(r *fakeRepo) *usecase.NotificationUseCase {
 	return usecase.NewNotificationUseCase(r, r, r)
 }
 
-// EC010: missing client_id returns error
+// EC010: missing client_id is handled gracefully — worker offer is still sent, no error returned.
 func TestEC010_MissingClientID(t *testing.T) {
 	r := newFakeRepo()
 	uc := newUC(r)
@@ -50,11 +50,15 @@ func TestEC010_MissingClientID(t *testing.T) {
 		MatchID:  "m1",
 		TaskID:   "t1",
 		WorkerID: "w1",
-		ClientID: "", // missing
+		ClientID: "", // missing — graceful degradation, not an error
 	})
 
-	if err == nil {
-		t.Fatal("expected error for missing client_id, got nil")
+	if err != nil {
+		t.Fatalf("expected no error for missing client_id, got: %v", err)
+	}
+	// Worker offer was still processed (MatchID deduped).
+	if !r.processed["m1"] {
+		t.Error("match m1 should be marked processed even when client_id is absent")
 	}
 }
 
@@ -110,6 +114,26 @@ func TestEC015_DuplicateTaskFailed(t *testing.T) {
 
 	if !r.failedTasks["t1"] {
 		t.Error("task t1 should be marked failed")
+	}
+}
+
+// Attempt>0 with client_id: worker offer AND client notification path is exercised (no error).
+func TestM1_ReassignmentClientNotification(t *testing.T) {
+	r := newFakeRepo()
+	uc := newUC(r)
+
+	err := uc.HandleMatchFound(domain.MatchFoundEvent{
+		MatchID:  "m2",
+		TaskID:   "t1",
+		WorkerID: "w2",
+		ClientID: "c1",
+		Attempt:  1, // reassignment
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !r.processed["m2"] {
+		t.Error("m2 should be marked processed")
 	}
 }
 

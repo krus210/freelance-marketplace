@@ -179,7 +179,8 @@ func TestEC011_DuplicateDecline(t *testing.T) {
 }
 
 func TestEC012_LimitExceeded(t *testing.T) {
-	// ReassignmentCount==3 means the 4th attempt; count++ → 4 >= MaxReassignments(3) → task.failed
+	// ReassignmentCount==3 means 3 reassignments already happened (attempt 1,2,3 assigned).
+	// Check is BEFORE increment: 3 >= MaxReassignments(3) → task.failed without incrementing.
 	repo := newFakeRepo(assignedTask("t1", "worker-A", 3))
 	uc := usecase.NewTaskUseCase(repo)
 
@@ -193,6 +194,54 @@ func TestEC012_LimitExceeded(t *testing.T) {
 	}
 	if len(repo.outbox) == 0 || repo.outbox[0].subject != usecase.SubjectTaskFailed {
 		t.Error("expected task.failed outbox event")
+	}
+}
+
+// TestEC012_FullReassignmentSequence verifies that exactly 3 reassignments happen
+// (4 total offers) before task.failed is emitted on the 4th decline.
+func TestEC012_FullReassignmentSequence(t *testing.T) {
+	repo := newFakeRepo(assignedTask("t1", "worker-A", 0))
+	uc := usecase.NewTaskUseCase(repo)
+
+	workers := []string{"worker-A", "worker-B", "worker-C", "worker-D"}
+	for i, w := range workers {
+		// Simulate assignment (except the first which is already seeded)
+		if i > 0 {
+			task, _ := repo.GetByID("t1")
+			task.Status = usecase.StatusAssigned
+			task.AssignedWorkerID = w
+			repo.UpdateTask(task)
+		}
+
+		ok, err := uc.DeclineOffer("t1", w, "reason")
+		if err != nil {
+			t.Fatalf("decline %d error: %v", i+1, err)
+		}
+		if !ok {
+			t.Errorf("decline %d: expected ok=true", i+1)
+		}
+	}
+
+	got, _ := repo.GetByID("t1")
+	if got.Status != usecase.StatusFailed {
+		t.Errorf("expected failed after 4 declines, got %q", got.Status)
+	}
+
+	// 3 offer.declined + 1 task.failed
+	var offerDeclined, taskFailed int
+	for _, ev := range repo.outbox {
+		switch ev.subject {
+		case usecase.SubjectOfferDeclined:
+			offerDeclined++
+		case usecase.SubjectTaskFailed:
+			taskFailed++
+		}
+	}
+	if offerDeclined != 3 {
+		t.Errorf("expected 3 offer.declined events (3 reassignments), got %d", offerDeclined)
+	}
+	if taskFailed != 1 {
+		t.Errorf("expected 1 task.failed event, got %d", taskFailed)
 	}
 }
 
