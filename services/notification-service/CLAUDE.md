@@ -50,7 +50,8 @@ Follows Clean Architecture with four layers:
 
 - **Transport**: gRPC on `PORT` (default `50062`). gRPC reflection is enabled.
 - **Events**: Subscribes to NATS subject `match.found` on startup. If NATS is unavailable the service starts anyway (warning only).
-- **Deduplication**: `HandleMatchFound` uses `MatchID` (falling back to `TaskID`) as a dedup key; duplicate events are silently dropped.
+- **Deduplication**: `HandleMatchFound` deduplicates on `MatchID` only (no TaskID fallback — each reassignment attempt generates a new MatchID); duplicate events are silently dropped.
+- **Events consumed**: `match.found` (worker offer + optional client reassignment notification on `attempt > 0`) and `task.failed` (notifies client; per-task dedup via `failedTasks` set).
 - **Storage**: Purely in-memory — no persistence across restarts.
 
 ## Extending
