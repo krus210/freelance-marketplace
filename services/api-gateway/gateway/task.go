@@ -20,6 +20,7 @@ func (g *TaskGateway) CreateTask(ctx context.Context, params domain.CreateTaskPa
 		Description: params.Description,
 		ClientId:    params.ClientID,
 		City:        params.City,
+		CityId:      params.CityID,
 	})
 	if err != nil {
 		return "", err
@@ -39,6 +40,15 @@ func (g *TaskGateway) GetTask(ctx context.Context, taskID string) (*domain.Task,
 		Status:           t.GetStatus(),
 		AssignedWorkerID: t.GetAssignedWorkerId(),
 	}, nil
+}
+
+func (g *TaskGateway) DeclineOffer(ctx context.Context, params domain.DeclineOfferParams) error {
+	_, err := g.client.DeclineOffer(ctx, &taskv1.DeclineOfferRequest{
+		TaskId:   params.TaskID,
+		WorkerId: params.WorkerID,
+		Reason:   params.Reason,
+	})
+	return err
 }
 
 func (g *TaskGateway) ListTasks(ctx context.Context, clientID string) ([]domain.Task, error) {

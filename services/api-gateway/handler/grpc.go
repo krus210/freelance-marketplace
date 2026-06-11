@@ -11,6 +11,7 @@ type GatewayUseCase interface {
 	CreateTask(ctx context.Context, params domain.CreateTaskParams) (string, error)
 	GetTask(ctx context.Context, taskID string) (*domain.Task, error)
 	ListTasks(ctx context.Context, clientID string) ([]domain.Task, error)
+	DeclineOffer(ctx context.Context, params domain.DeclineOfferParams) error
 }
 
 type GatewayGRPCHandler struct {
@@ -45,6 +46,18 @@ func (h *GatewayGRPCHandler) GetTask(ctx context.Context, req *gatewayv1.GetTask
 		Status:           task.Status,
 		AssignedWorkerId: task.AssignedWorkerID,
 	}, nil
+}
+
+func (h *GatewayGRPCHandler) DeclineOffer(ctx context.Context, req *gatewayv1.DeclineOfferRequest) (*gatewayv1.DeclineOfferResponse, error) {
+	err := h.uc.DeclineOffer(ctx, domain.DeclineOfferParams{
+		TaskID:   req.GetTaskId(),
+		WorkerID: req.GetWorkerId(),
+		Reason:   req.GetReason(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &gatewayv1.DeclineOfferResponse{Ok: true}, nil
 }
 
 func (h *GatewayGRPCHandler) ListTasks(ctx context.Context, req *gatewayv1.ListTasksRequest) (*gatewayv1.ListTasksResponse, error) {

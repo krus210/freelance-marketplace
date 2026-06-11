@@ -69,6 +69,32 @@ func (h *GatewayHTTPHandler) HandleGetTask(w http.ResponseWriter, r *http.Reques
 	})
 }
 
+func (h *GatewayHTTPHandler) HandleDeclineOffer(w http.ResponseWriter, r *http.Request) {
+	taskID := r.PathValue("task_id")
+	if taskID == "" {
+		http.Error(w, "task_id is required", http.StatusBadRequest)
+		return
+	}
+	var body struct {
+		WorkerID string `json:"worker_id"`
+		Reason   string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+	if err := h.uc.DeclineOffer(r.Context(), domain.DeclineOfferParams{
+		TaskID:   taskID,
+		WorkerID: body.WorkerID,
+		Reason:   body.Reason,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+}
+
 func (h *GatewayHTTPHandler) HandleListTasks(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

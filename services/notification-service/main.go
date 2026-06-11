@@ -31,7 +31,7 @@ func main() {
 	}
 
 	repo := repository.NewMemoryNotificationRepository()
-	uc := usecase.NewNotificationUseCase(repo, repo)
+	uc := usecase.NewNotificationUseCase(repo, repo, repo)
 
 	nc, err := nats.Connect(natsURL)
 	if err != nil {
@@ -43,6 +43,9 @@ func main() {
 		subscriber := infra.NewNATSSubscriber(nc)
 		if err := subscriber.SubscribeMatchFound(uc); err != nil {
 			log.Printf("WARNING: failed to subscribe to match.found: %v", err)
+		}
+		if err := subscriber.SubscribeTaskFailed(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to task.failed: %v", err)
 		}
 	}
 

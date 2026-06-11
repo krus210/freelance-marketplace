@@ -5,4 +5,12 @@ type MatchFoundEvent struct {
 	WorkerID   string
 	WorkerName string
 	MatchID    string
+	ClientID   string
+	Attempt    int32
+}
+
+type TaskFailedEvent struct {
+	TaskID   string
+	ClientID string
+	Reason   string
 }

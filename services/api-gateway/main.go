@@ -70,6 +70,7 @@ func main() {
 		httpHandler.HandleListTasks(w, r)
 	})
 	mux.HandleFunc("/api/v1/tasks/", httpHandler.HandleGetTask)
+	mux.HandleFunc("POST /api/v1/tasks/{task_id}/decline-offer", httpHandler.HandleDeclineOffer)
 
 	log.Printf("api-gateway HTTP server listening on :%s", httpPort)
 	if err := http.ListenAndServe(":"+httpPort, mux); err != nil {
