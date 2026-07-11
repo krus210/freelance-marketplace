@@ -2,6 +2,8 @@ bin/
 gen/
 .claude/
 .claude
+.agents
 .DS_Store
 docs/plans/
+skills-lock.json
 .idea/
