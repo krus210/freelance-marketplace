@@ -29,6 +29,7 @@ func (g *WorkerFacadeGateway) SearchBySkills(ctx context.Context, skills []strin
 			ID:     w.GetId(),
 			Name:   w.GetName(),
 			Skills: w.GetSkills(),
+			CityID: w.GetCityId(),
 		})
 	}
 	return workers, nil

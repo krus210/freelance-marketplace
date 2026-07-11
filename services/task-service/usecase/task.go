@@ -14,6 +14,8 @@ type TaskRepository interface {
 	CreateWithEvent(task *domain.Task, subject string, payload []byte) error
 	GetByID(id string) (*domain.Task, error)
 	List(clientID string) ([]domain.Task, error)
+	IncrementReassignment(taskID string) (*domain.Task, error)
+	Update(task *domain.Task) error
 }
 
 type TaskUseCase struct {
@@ -64,4 +66,28 @@ func (uc *TaskUseCase) GetTask(id string) (*domain.Task, error) {
 
 func (uc *TaskUseCase) ListTasks(clientID string) ([]domain.Task, error) {
 	return uc.repo.List(clientID)
+}
+
+func (uc *TaskUseCase) IncrementReassignment(taskID string) (int32, error) {
+	task, err := uc.repo.IncrementReassignment(taskID)
+	if err != nil {
+		return 0, err
+	}
+	log.Printf("incremented reassignment count for task %s to %d", taskID, task.ReassignmentCount)
+	return task.ReassignmentCount, nil
+}
+
+func (uc *TaskUseCase) FailTask(taskID string) error {
+	task, err := uc.repo.GetByID(taskID)
+	if err != nil {
+		return err
+	}
+	if err := task.Fail(); err != nil {
+		return err
+	}
+	if err := uc.repo.Update(task); err != nil {
+		return err
+	}
+	log.Printf("task %s marked as failed", taskID)
+	return nil
 }

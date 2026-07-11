@@ -111,3 +111,47 @@ func (r *MemoryMatchRepository) MarkPublished(eventID string) {
 		}
 	}
 }
+
+func (r *MemoryMatchRepository) GetByTaskID(taskID string) (*domain.MatchResult, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	for _, result := range r.results {
+		if result.TaskID == taskID {
+			copy := *result
+			copy.Candidates = append([]domain.MatchCandidate(nil), result.Candidates...)
+			copy.RejectedWorkers = append([]string(nil), result.RejectedWorkers...)
+			return &copy, nil
+		}
+	}
+	return nil, domain.NewTaskNotFound(taskID)
+}
+
+func (r *MemoryMatchRepository) AddRejectedWorker(matchID, workerID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	result, ok := r.results[matchID]
+	if !ok {
+		return false
+	}
+	for _, w := range result.RejectedWorkers {
+		if w == workerID {
+			return false
+		}
+	}
+	result.RejectedWorkers = append(result.RejectedWorkers, workerID)
+	return true
+}
+
+func (r *MemoryMatchRepository) AddEvent(payload []byte, subject string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	evtID := r.nextEventID()
+	r.outbox = append(r.outbox, &domain.OutboxEvent{
+		ID:      evtID,
+		Subject: subject,
+		Payload: payload,
+	})
+}

@@ -9,6 +9,7 @@ import (
 type NotificationUseCase interface {
 	SendOffer(workerID, taskID, message string) (string, bool)
 	SendNotification(notifType, recipientID, title string) (string, bool)
+	RejectOffer(workerID, taskID, reason string) bool
 }
 
 type NotificationHandler struct {
@@ -34,4 +35,9 @@ func (h *NotificationHandler) SendNotification(_ context.Context, req *notificat
 		Success:        success,
 		NotificationId: notifID,
 	}, nil
+}
+
+func (h *NotificationHandler) RejectOffer(_ context.Context, req *notificationv1.RejectOfferRequest) (*notificationv1.RejectOfferResponse, error) {
+	accepted := h.uc.RejectOffer(req.GetWorkerId(), req.GetTaskId(), req.GetReason())
+	return &notificationv1.RejectOfferResponse{Accepted: accepted}, nil
 }

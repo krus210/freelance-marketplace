@@ -9,6 +9,7 @@ import (
 type GeoRepository interface {
 	GetCity(id string) (*domain.City, error)
 	GetRegion(id string) (*domain.Region, error)
+	GetCityByName(name string) (*domain.City, error)
 }
 
 type GeoUseCase struct {
@@ -25,6 +26,10 @@ func (uc *GeoUseCase) GetCity(id string) (*domain.City, error) {
 
 func (uc *GeoUseCase) GetRegion(id string) (*domain.Region, error) {
 	return uc.repo.GetRegion(id)
+}
+
+func (uc *GeoUseCase) GetCityByName(name string) (*domain.City, error) {
+	return uc.repo.GetCityByName(name)
 }
 
 func (uc *GeoUseCase) GetTimezone(cityID string) (string, error) {

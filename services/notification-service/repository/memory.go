@@ -6,14 +6,16 @@ import (
 )
 
 type MemoryNotificationRepository struct {
-	mu        sync.Mutex
-	seq       int
-	processed map[string]bool
+	mu         sync.Mutex
+	seq        int
+	processed  map[string]bool
+	rejections map[string]bool
 }
 
 func NewMemoryNotificationRepository() *MemoryNotificationRepository {
 	return &MemoryNotificationRepository{
-		processed: make(map[string]bool),
+		processed:  make(map[string]bool),
+		rejections: make(map[string]bool),
 	}
 }
 
@@ -33,5 +35,17 @@ func (r *MemoryNotificationRepository) MarkProcessed(dedupKey string) bool {
 		return false
 	}
 	r.processed[dedupKey] = true
+	return true
+}
+
+func (r *MemoryNotificationRepository) MarkRejectionProcessed(workerID, taskID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	key := workerID + ":" + taskID
+	if r.rejections[key] {
+		return false
+	}
+	r.rejections[key] = true
 	return true
 }

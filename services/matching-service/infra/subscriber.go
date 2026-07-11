@@ -18,7 +18,7 @@ type natsTaskCreatedPayload struct {
 }
 
 type TaskCreatedHandler interface {
-	ProcessTaskCreated(taskID, description, city string)
+	ProcessTaskCreated(taskID, description, city, clientID string)
 }
 
 type NATSSubscriber struct {
@@ -36,12 +36,40 @@ func (s *NATSSubscriber) SubscribeTaskCreated(handler TaskCreatedHandler) error 
 			log.Printf("failed to unmarshal task.created: %v", err)
 			return
 		}
-		handler.ProcessTaskCreated(payload.TaskID, payload.Description, payload.City)
+		handler.ProcessTaskCreated(payload.TaskID, payload.Description, payload.City, payload.ClientID)
 	})
 	if err != nil {
 		return err
 	}
 	log.Printf("subscribed to NATS subject %s", natsSubjectTaskCreated)
+	return nil
+}
+
+const natsSubjectOfferRejected = "offer.rejected"
+
+type natsOfferRejectedPayload struct {
+	TaskID   string `json:"task_id"`
+	WorkerID string `json:"worker_id"`
+	Reason   string `json:"reason"`
+}
+
+type OfferRejectedHandler interface {
+	ProcessOfferRejection(taskID, workerID string)
+}
+
+func (s *NATSSubscriber) SubscribeOfferRejected(handler OfferRejectedHandler) error {
+	_, err := s.nc.Subscribe(natsSubjectOfferRejected, func(msg *nats.Msg) {
+		var payload natsOfferRejectedPayload
+		if err := json.Unmarshal(msg.Data, &payload); err != nil {
+			log.Printf("failed to unmarshal offer.rejected: %v", err)
+			return
+		}
+		handler.ProcessOfferRejection(payload.TaskID, payload.WorkerID)
+	})
+	if err != nil {
+		return err
+	}
+	log.Printf("subscribed to NATS subject %s", natsSubjectOfferRejected)
 	return nil
 }
 

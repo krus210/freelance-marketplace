@@ -13,6 +13,8 @@ type TaskUseCase interface {
 	CreateTask(description, clientID, city string) (string, error)
 	GetTask(id string) (*domain.Task, error)
 	ListTasks(clientID string) ([]domain.Task, error)
+	IncrementReassignment(taskID string) (int32, error)
+	FailTask(taskID string) error
 }
 
 type TaskHandler struct {
@@ -51,6 +53,21 @@ func (h *TaskHandler) ListTasks(ctx context.Context, req *taskv1.ListTasksReques
 		protoTasks = append(protoTasks, domainToProto(&tasks[i]))
 	}
 	return &taskv1.ListTasksResponse{Tasks: protoTasks}, nil
+}
+
+func (h *TaskHandler) IncrementReassignment(_ context.Context, req *taskv1.IncrementReassignmentRequest) (*taskv1.IncrementReassignmentResponse, error) {
+	count, err := h.uc.IncrementReassignment(req.GetTaskId())
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "increment reassignment: %v", err)
+	}
+	return &taskv1.IncrementReassignmentResponse{ReassignmentCount: count}, nil
+}
+
+func (h *TaskHandler) FailTask(_ context.Context, req *taskv1.FailTaskRequest) (*taskv1.FailTaskResponse, error) {
+	if err := h.uc.FailTask(req.GetTaskId()); err != nil {
+		return nil, status.Errorf(codes.Internal, "fail task: %v", err)
+	}
+	return &taskv1.FailTaskResponse{Success: true}, nil
 }
 
 func domainToProto(t *domain.Task) *taskv1.Task {

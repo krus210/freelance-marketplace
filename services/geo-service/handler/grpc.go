@@ -15,6 +15,7 @@ type GeoUseCase interface {
 	GetTimezone(cityID string) (string, error)
 	GetDistance(cityFromID, cityToID string) (float64, error)
 	GetDistancesBatch(pairs []domain.CityPair) ([]float64, error)
+	GetCityByName(name string) (*domain.City, error)
 }
 
 type GeoHandler struct {
@@ -86,4 +87,18 @@ func (h *GeoHandler) GetDistancesBatch(_ context.Context, req *geov1.GetDistance
 		return nil, status.Errorf(codes.NotFound, "%v", err)
 	}
 	return &geov1.GetDistancesBatchResponse{Distances: distances}, nil
+}
+
+func (h *GeoHandler) GetCityByName(_ context.Context, req *geov1.GetCityByNameRequest) (*geov1.GetCityByNameResponse, error) {
+	city, err := h.uc.GetCityByName(req.GetName())
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "city with name %q not found", req.GetName())
+	}
+	return &geov1.GetCityByNameResponse{
+		CityId:    city.ID,
+		Name:      city.Name,
+		RegionId:  city.RegionID,
+		Latitude:  city.Lat,
+		Longitude: city.Lon,
+	}, nil
 }

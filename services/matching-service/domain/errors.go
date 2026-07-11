@@ -14,3 +14,7 @@ func (e *ErrNotFound) Error() string {
 func NewMatchNotFound(id string) error {
 	return &ErrNotFound{Entity: "match", ID: id}
 }
+
+func NewTaskNotFound(id string) error {
+	return &ErrNotFound{Entity: "task", ID: id}
+}

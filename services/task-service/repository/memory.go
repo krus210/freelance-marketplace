@@ -119,3 +119,33 @@ func (r *MemoryTaskRepository) MarkPublished(eventID string) {
 		}
 	}
 }
+
+func (r *MemoryTaskRepository) IncrementReassignment(taskID string) (*domain.Task, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	task, ok := r.tasks[taskID]
+	if !ok {
+		return nil, fmt.Errorf("task %s not found", taskID)
+	}
+	if task.Status == domain.TaskStatusFailed {
+		return nil, fmt.Errorf("task %s is already failed", taskID)
+	}
+	task.ReassignmentCount++
+	copy := *task
+	return &copy, nil
+}
+
+func (r *MemoryTaskRepository) Update(task *domain.Task) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	existing, ok := r.tasks[task.ID]
+	if !ok {
+		return fmt.Errorf("task %s not found", task.ID)
+	}
+	existing.Status = task.Status
+	existing.AssignedWorkerID = task.AssignedWorkerID
+	existing.ReassignmentCount = task.ReassignmentCount
+	return nil
+}
