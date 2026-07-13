@@ -1,0 +1,15 @@
+%% archspec sequence diagram for review-service
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as review-service
+  participant review-store as in-memory:review-store
+  client->>svc: gRPC GetAverageRating
+  svc->>review-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetReviews
+  svc->>review-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetReviewsWithAuthorInfo
+  svc->>review-store: read
+  svc-->>client: response

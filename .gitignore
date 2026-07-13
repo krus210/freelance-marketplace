@@ -3,5 +3,7 @@ gen/
 .claude/
 .claude
 .DS_Store
-docs/plans/
 .idea/
+.agents
+skills-lock.json
+skills

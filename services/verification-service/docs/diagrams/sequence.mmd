@@ -1,0 +1,13 @@
+%% archspec sequence diagram for verification-service
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as verification-service
+  participant verification-records as in-memory:verification-records
+  client->>svc: gRPC GetVerificationStatus
+  svc->>verification-records: read
+  svc-->>client: response
+  client->>svc: gRPC VerifyIdentity
+  Note over svc: read X-Idempotency-Key
+  svc->>verification-records: write
+  svc-->>client: response

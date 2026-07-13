@@ -1,0 +1,16 @@
+%% archspec sequence diagram for worker-profile
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as worker-profile
+  participant worker-profile-store as in-memory:worker-profile-store
+  client->>svc: gRPC GetProfile
+  svc->>worker-profile-store: read
+  svc-->>client: response
+  client->>svc: gRPC SearchByPersonalData
+  svc->>worker-profile-store: read
+  svc-->>client: response
+  client->>svc: gRPC UpdateProfile
+  Note over svc: read X-Idempotency-Key
+  svc->>worker-profile-store: write
+  svc-->>client: response

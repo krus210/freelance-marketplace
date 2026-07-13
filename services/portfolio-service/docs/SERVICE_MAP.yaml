@@ -1,0 +1,80 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: portfolio-service
+  team: freelance-marketplace
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace
+  domain: portfolio
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "serve portfolio items for a given worker by worker ID"
+    - "search portfolio items by skills (case-insensitive, with configurable limit)"
+    - "return completed tasks with a total count for a given worker"
+  invariants:
+    - "all endpoints are read-only — no writes or mutations are performed"
+    - "skill search is case-insensitive"
+    - "search results are capped by caller-supplied limit (default 50)"
+api:
+  version: 1
+  endpoints:
+    - name: GetPortfolio
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/portfolio/v1/portfolio.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: SearchBySkills
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/portfolio/v1/portfolio.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: GetCompletedTasks
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/portfolio/v1/portfolio.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+  changelog: []
+dependencies:
+  upstream:
+    - name: worker-facade
+      protocol: gRPC
+      endpoints_used:
+        - GetPortfolio
+        - SearchBySkills
+      discovered_via: monorepo-scan
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: portfolio-memory-store
+      owned_by: this service
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: portfolio-service
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates: []
+  hot_keys: []
+  shared_state: []

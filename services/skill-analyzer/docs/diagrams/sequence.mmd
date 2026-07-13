@@ -1,0 +1,7 @@
+%% archspec sequence diagram for skill-analyzer
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as skill-analyzer
+  client->>svc: gRPC AnalyzeText
+  svc-->>client: response

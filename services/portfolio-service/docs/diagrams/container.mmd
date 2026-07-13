@@ -1,0 +1,7 @@
+%% archspec container diagram for portfolio-service
+flowchart LR
+  subgraph svc_box["portfolio-service"]
+    svc[portfolio-service]
+  end
+  up_worker-facade[worker-facade] -->|GetPortfolio, SearchBySkills| svc
+  svc -.-> store_portfolio-memory-store[("in-memory: portfolio-memory-store")]

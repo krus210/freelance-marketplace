@@ -1,0 +1,11 @@
+%% archspec container diagram for matching-service
+flowchart LR
+  subgraph svc_box["matching-service"]
+    svc[matching-service]
+  end
+  svc -.-> store_match-store[("in-memory: match-store")]
+  svc -->|sync| down_review-service[review-service]
+  svc -->|sync| down_skill-analyzer[skill-analyzer]
+  svc -->|sync| down_worker-facade[worker-facade]
+  svc ==>|publish v1| pub_match-found>match.found]
+  con_task-created>task.created] ==>|consume| svc

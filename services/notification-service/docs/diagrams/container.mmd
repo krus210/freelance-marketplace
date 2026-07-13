@@ -1,0 +1,8 @@
+%% archspec container diagram for notification-service
+flowchart LR
+  subgraph svc_box["notification-service"]
+    svc[notification-service]
+  end
+  up_todo-list-consumers[TODO-list-consumers] --> svc
+  svc -.-> store_notification-dedup-store[("in-memory: notification-dedup-store")]
+  con_match-found>match.found] ==>|consume| svc

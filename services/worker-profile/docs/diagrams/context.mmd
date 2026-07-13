@@ -1,0 +1,8 @@
+%% archspec context diagram for worker-profile
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["worker-profile"]
+    svc[worker-profile]
+  end
+  upstream_worker-facade[worker-facade] --> svc
+  svc -.-> storage_worker-profile-store[("in-memory: worker-profile-store")]

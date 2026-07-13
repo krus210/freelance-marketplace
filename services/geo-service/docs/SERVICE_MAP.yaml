@@ -1,0 +1,92 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: geo-service
+  team: freelance-team
+  language: go
+  repo: github.com/sskorolev/freelance-marketplace
+  domain: geo
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "serve geo lookup queries for cities by identifier"
+    - "serve geo lookup queries for regions by identifier"
+    - "resolve timezone for a given city"
+    - "compute geodesic distance between two cities using Haversine formula"
+    - "compute geodesic distances for a batch of city pairs"
+  invariants:
+    - "all endpoints are read-only — no mutations accepted"
+    - "no PII leaves this service"
+    - "city and region data is loaded at startup and never mutated at runtime"
+api:
+  version: 1
+  endpoints:
+    - name: GetCity
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/geo/v1/geo.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GetDistance
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/geo/v1/geo.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GetDistancesBatch
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/geo/v1/geo.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GetRegion
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/geo/v1/geo.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GetTimezone
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/geo/v1/geo.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+  changelog: []
+dependencies:
+  upstream: []
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: geo-data-store
+      owned_by: this service
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: city
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates: []
+  hot_keys: []
+  shared_state: []

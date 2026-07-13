@@ -1,0 +1,9 @@
+%% archspec container diagram for worker-facade
+flowchart LR
+  subgraph svc_box["worker-facade"]
+    svc[worker-facade]
+  end
+  up_matching-service[matching-service] -->|SearchBySkills| svc
+  svc -->|sync| down_portfolio-service[portfolio-service]
+  svc -->|sync| down_verification-service[verification-service]
+  svc -->|sync| down_worker-profile[worker-profile]

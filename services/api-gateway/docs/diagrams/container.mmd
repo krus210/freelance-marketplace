@@ -1,0 +1,7 @@
+%% archspec container diagram for api-gateway
+flowchart LR
+  subgraph svc_box["api-gateway"]
+    svc[api-gateway]
+  end
+  up_todo-list-consumers[TODO-list-consumers] --> svc
+  svc -->|sync| down_task-service[task-service]

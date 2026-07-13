@@ -1,0 +1,7 @@
+%% archspec container diagram for worker-profile
+flowchart LR
+  subgraph svc_box["worker-profile"]
+    svc[worker-profile]
+  end
+  up_worker-facade[worker-facade] -->|GetProfile| svc
+  svc -.-> store_worker-profile-store[("in-memory: worker-profile-store")]

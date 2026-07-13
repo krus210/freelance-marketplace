@@ -1,0 +1,29 @@
+%% archspec sequence diagram for matching-service
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as matching-service
+  participant review-service as review-service
+  participant skill-analyzer as skill-analyzer
+  participant worker-facade as worker-facade
+  participant match-store as in-memory:match-store
+  participant events as message-bus
+  client->>svc: gRPC FindMatch
+  Note over svc: read X-Idempotency-Key
+  svc->>review-service: call (timeout TODO)
+  review-service-->>svc: response
+  svc->>skill-analyzer: call (timeout TODO)
+  skill-analyzer-->>svc: response
+  svc->>worker-facade: call (timeout TODO)
+  worker-facade-->>svc: response
+  svc->>match-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetMatchResult
+  svc->>review-service: call (timeout TODO)
+  review-service-->>svc: response
+  svc->>skill-analyzer: call (timeout TODO)
+  skill-analyzer-->>svc: response
+  svc->>worker-facade: call (timeout TODO)
+  worker-facade-->>svc: response
+  svc->>match-store: read
+  svc-->>client: response

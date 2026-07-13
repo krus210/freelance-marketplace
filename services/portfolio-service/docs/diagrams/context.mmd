@@ -1,0 +1,8 @@
+%% archspec context diagram for portfolio-service
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["portfolio-service"]
+    svc[portfolio-service]
+  end
+  upstream_worker-facade[worker-facade] --> svc
+  svc -.-> storage_portfolio-memory-store[("in-memory: portfolio-memory-store")]

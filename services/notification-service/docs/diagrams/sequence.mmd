@@ -1,0 +1,12 @@
+%% archspec sequence diagram for notification-service
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as notification-service
+  participant notification-dedup-store as in-memory:notification-dedup-store
+  client->>svc: gRPC SendNotification
+  svc->>notification-dedup-store: write
+  svc-->>client: response
+  client->>svc: gRPC SendOffer
+  svc->>notification-dedup-store: write
+  svc-->>client: response

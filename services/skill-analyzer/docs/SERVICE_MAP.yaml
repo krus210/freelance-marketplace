@@ -1,0 +1,61 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: skill-analyzer
+  team: platform
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace/tree/master/services/skill-analyzer
+  domain: skill-analysis
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "analyze freelance task description text and extract required skills"
+    - "detect experience level (senior/middle) from text keywords"
+    - "classify task category (backend/frontend/devops) from skill keywords"
+    - "detect urgency, city, and gender preference signals from text"
+  invariants:
+    - "all analysis is stateless — no writes, no side effects"
+    - "output depends only on the input text — same text always yields the same result"
+    - "no PII is stored or logged"
+api:
+  version: 1
+  endpoints:
+    - name: AnalyzeText
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/skill-analyzer/v1/analyzer.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+  changelog: []
+dependencies:
+  upstream:
+    - name: matching-service
+      protocol: gRPC
+      endpoints_used:
+        - AnalyzeText
+      discovered_via: monorepo-scan
+  downstream:
+    sync: []
+    async: []
+  storage: []
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: skill-analyzer
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates: []
+  hot_keys: []
+  shared_state: []

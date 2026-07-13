@@ -1,0 +1,21 @@
+%% archspec sequence diagram for geo-service
+sequenceDiagram
+  autonumber
+  participant client as Client
+  participant svc as geo-service
+  participant geo-data-store as in-memory:geo-data-store
+  client->>svc: gRPC GetCity
+  svc->>geo-data-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetDistance
+  svc->>geo-data-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetDistancesBatch
+  svc->>geo-data-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetRegion
+  svc->>geo-data-store: read
+  svc-->>client: response
+  client->>svc: gRPC GetTimezone
+  svc->>geo-data-store: read
+  svc-->>client: response

@@ -1,0 +1,104 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: api-gateway
+  team: platform
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace/tree/master/services/api-gateway
+  domain: gateway
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - serve as the single HTTP and gRPC entry point for all external clients
+    - route task-management requests to task-service via gRPC
+    - expose REST API at /api/v1/tasks for create, get, and list operations
+    - expose GatewayService gRPC API mirroring the same operations
+    - hold no domain state — delegate all persistence to downstream services
+  invariants:
+    - no PII or business state is stored in this service
+    - every request is forwarded to task-service; no local mutations
+    - all endpoints are stateless and horizontally scalable
+api:
+  version: 1
+  endpoints:
+    - name: POST /api/v1/tasks (CreateTask)
+      protocol: HTTP
+      idempotency:
+        required: false
+      contract: proto/api-gateway/v1/gateway.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GET /api/v1/tasks/{task_id} (GetTask)
+      protocol: HTTP
+      idempotency:
+        required: false
+      contract: proto/api-gateway/v1/gateway.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GET /api/v1/tasks (ListTasks)
+      protocol: HTTP
+      idempotency:
+        required: false
+      contract: proto/api-gateway/v1/gateway.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GatewayService/CreateTask
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/api-gateway/v1/gateway.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GatewayService/GetTask
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/api-gateway/v1/gateway.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+    - name: GatewayService/ListTasks
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: proto/api-gateway/v1/gateway.proto
+      sla:
+        p99_latency: not-measured
+        availability: not-measured
+  changelog: []
+dependencies:
+  upstream:
+    - name: TODO-list-consumers
+      discovered_via: k8s-todo
+  downstream:
+    sync:
+      - service: task-service
+        timeout: 5s
+        retries: 0
+        fallback: none
+        on_failure: propagate
+    async: []
+  storage: []
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: api-gateway
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates: []
+  hot_keys: []
+  shared_state: []

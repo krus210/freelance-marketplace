@@ -1,0 +1,83 @@
+metadata:
+  schema_version: "1.0"
+  source_of_truth: local
+  drift_check_in_ci: true
+  last_reviewed: "2026-05-04"
+service:
+  name: review-service
+  team: marketplace
+  language: go
+  repo: https://github.com/krus210/freelance-marketplace
+  domain: reviews
+  ownership:
+    primary: "@krus210"
+    oncall: "@krus210"
+  responsibilities:
+    - "serve gRPC queries for worker reviews by worker_id"
+    - "compute and return average rating and review count per worker"
+    - "return review list enriched with author info per worker"
+    - "validate that review ratings are within the accepted range (1–5)"
+    - "seed in-memory review store at startup for test/demo data"
+  invariants:
+    - "rating value must be in range [1, 5] — validated by domain.ValidateRating"
+    - "all endpoints are read-only — no write operations are exposed"
+    - "no PII leaves this service (author names are display names only)"
+api:
+  version: 1
+  endpoints:
+    - name: GetReviews
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/review/v1/review.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: GetAverageRating
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/review/v1/review.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+    - name: GetReviewsWithAuthorInfo
+      protocol: gRPC
+      idempotency:
+        required: false
+      contract: "proto/review/v1/review.proto"
+      sla:
+        p99_latency: "not-measured"
+        availability: "not-measured"
+  changelog: []
+dependencies:
+  upstream:
+    - name: matching-service
+      protocol: gRPC
+      endpoints_used:
+        - GetAverageRating
+      discovered_via: monorepo-scan
+  downstream:
+    sync: []
+    async: []
+  storage:
+    - type: in-memory
+      name: review-store
+      owned_by: this service
+events:
+  published: []
+  consumed: []
+consistency:
+  model: eventual
+  bounded_aggregate: review-service
+  write_path:
+    pattern: direct
+  read_path:
+    consistency: eventual
+  cross_service_invariants: []
+concurrency:
+  aggregates:
+    - name: MemoryReview
+      write_strategy: pessimistic
+  hot_keys: []
+  shared_state: []

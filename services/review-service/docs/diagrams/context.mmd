@@ -1,0 +1,8 @@
+%% archspec context diagram for review-service
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["review-service"]
+    svc[review-service]
+  end
+  upstream_matching-service[matching-service] --> svc
+  svc -.-> storage_review-store[("in-memory: review-store")]

@@ -1,0 +1,7 @@
+%% archspec context diagram for config-service
+%% generated from SERVICE_MAP.yaml — do not edit by hand
+flowchart LR
+  subgraph this["config-service"]
+    svc[config-service]
+  end
+  svc -.-> storage_feature-flags-store[("in-memory: feature-flags-store")]
