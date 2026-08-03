@@ -48,3 +48,21 @@ func (uc *NotificationUseCase) HandleMatchFound(event domain.MatchFoundEvent) {
 
 	log.Printf("Sending offer to worker %s for task %s", event.WorkerID, event.TaskID)
 }
+
+func (uc *NotificationUseCase) HandleTaskReassigned(taskID, clientID, newWorkerName string) {
+	dedupKey := "task_reassigned:" + taskID + ":" + newWorkerName
+	if !uc.dedup.MarkProcessed(dedupKey) {
+		log.Printf("duplicate task.reassigned for task %s worker %s, skipping", taskID, newWorkerName)
+		return
+	}
+	uc.SendNotification("task_reassigned", clientID, "Task reassigned to "+newWorkerName)
+}
+
+func (uc *NotificationUseCase) HandleTaskFailed(taskID, clientID string) {
+	dedupKey := "task_failed:" + taskID
+	if !uc.dedup.MarkProcessed(dedupKey) {
+		log.Printf("duplicate task.failed for task %s, skipping", taskID)
+		return
+	}
+	uc.SendNotification("task_failed", clientID, "Task could not be assigned")
+}

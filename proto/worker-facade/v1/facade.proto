@@ -9,6 +9,7 @@ service WorkerFacadeService {
   rpc GetWorkersBatch(GetWorkersBatchRequest) returns (GetWorkersBatchResponse);
   rpc SearchBySkills(SearchBySkillsRequest) returns (SearchBySkillsResponse);
   rpc GetWorkerWithRating(GetWorkerWithRatingRequest) returns (GetWorkerWithRatingResponse);
+  rpc RejectOffer(RejectOfferRequest) returns (RejectOfferResponse);
 }
 
 message PortfolioItem {
@@ -63,4 +64,13 @@ message GetWorkerWithRatingResponse {
   Worker worker = 1;
   double average_rating = 2;
   int32 review_count = 3;
+}
+
+message RejectOfferRequest {
+  string worker_id = 1;
+  string task_id = 2;
+}
+
+message RejectOfferResponse {
+  bool success = 1;
 }

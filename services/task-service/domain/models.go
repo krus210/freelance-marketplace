@@ -39,6 +39,14 @@ func (t *Task) Assign() error {
 	return nil
 }
 
+func (t *Task) MarkFailed() error {
+	if t.Status != TaskStatusOpen {
+		return &ErrInvalidStatus{From: t.Status, To: TaskStatusFailed}
+	}
+	t.Status = TaskStatusFailed
+	return nil
+}
+
 type TaskCreatedEvent struct {
 	TaskID      string
 	Description string

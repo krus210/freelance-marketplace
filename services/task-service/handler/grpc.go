@@ -13,6 +13,8 @@ type TaskUseCase interface {
 	CreateTask(description, clientID, city string) (string, error)
 	GetTask(id string) (*domain.Task, error)
 	ListTasks(clientID string) ([]domain.Task, error)
+	IncrementReassignmentCount(id string) (int32, error)
+	MarkFailed(id string) error
 }
 
 type TaskHandler struct {
@@ -51,6 +53,27 @@ func (h *TaskHandler) ListTasks(ctx context.Context, req *taskv1.ListTasksReques
 		protoTasks = append(protoTasks, domainToProto(&tasks[i]))
 	}
 	return &taskv1.ListTasksResponse{Tasks: protoTasks}, nil
+}
+
+func (h *TaskHandler) IncrementReassignmentCount(ctx context.Context, req *taskv1.IncrementReassignmentCountRequest) (*taskv1.IncrementReassignmentCountResponse, error) {
+	if req.GetTaskId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "task_id is required")
+	}
+	count, err := h.uc.IncrementReassignmentCount(req.GetTaskId())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "increment reassignment count: %v", err)
+	}
+	return &taskv1.IncrementReassignmentCountResponse{ReassignmentCount: count}, nil
+}
+
+func (h *TaskHandler) MarkFailed(ctx context.Context, req *taskv1.MarkFailedRequest) (*taskv1.MarkFailedResponse, error) {
+	if req.GetTaskId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "task_id is required")
+	}
+	if err := h.uc.MarkFailed(req.GetTaskId()); err != nil {
+		return nil, status.Errorf(codes.Internal, "mark failed: %v", err)
+	}
+	return &taskv1.MarkFailedResponse{}, nil
 }
 
 func domainToProto(t *domain.Task) *taskv1.Task {

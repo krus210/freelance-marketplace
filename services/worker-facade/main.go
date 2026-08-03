@@ -6,12 +6,14 @@ import (
 	"net"
 	"os"
 
+	"github.com/nats-io/nats.go"
 	portfoliov1 "github.com/sskorolev/freelance-marketplace/gen/portfolio/v1"
 	verificationv1 "github.com/sskorolev/freelance-marketplace/gen/verification/v1"
 	workerfacadev1 "github.com/sskorolev/freelance-marketplace/gen/worker-facade/v1"
 	workerprofilev1 "github.com/sskorolev/freelance-marketplace/gen/worker-profile/v1"
 	"github.com/sskorolev/freelance-marketplace/services/worker-facade/gateway"
 	"github.com/sskorolev/freelance-marketplace/services/worker-facade/handler"
+	"github.com/sskorolev/freelance-marketplace/services/worker-facade/infra"
 	"github.com/sskorolev/freelance-marketplace/services/worker-facade/usecase"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -23,6 +25,7 @@ const (
 	defaultWorkerProfileAddr = "localhost:50055"
 	defaultPortfolioAddr     = "localhost:50056"
 	defaultVerificationAddr  = "localhost:50057"
+	defaultNATSURL           = "nats://localhost:4222"
 )
 
 func getEnvOrDefault(key, defaultVal string) string {
@@ -41,6 +44,7 @@ func main() {
 	profileAddr := getEnvOrDefault("WORKER_PROFILE_ADDR", defaultWorkerProfileAddr)
 	portfolioAddr := getEnvOrDefault("PORTFOLIO_ADDR", defaultPortfolioAddr)
 	verificationAddr := getEnvOrDefault("VERIFICATION_ADDR", defaultVerificationAddr)
+	natsURL := getEnvOrDefault("NATS_URL", defaultNATSURL)
 
 	dialOpts := grpc.WithTransportCredentials(insecure.NewCredentials())
 
@@ -66,7 +70,22 @@ func main() {
 	portfolioGW := gateway.NewPortfolioGateway(portfoliov1.NewPortfolioServiceClient(portfolioConn))
 	verificationGW := gateway.NewVerificationGateway(verificationv1.NewVerificationServiceClient(verificationConn))
 
-	uc := usecase.NewFacadeUseCase(profileGW, portfolioGW, verificationGW)
+	nc, err := nats.Connect(natsURL)
+	if err != nil {
+		log.Printf("WARNING: failed to connect to NATS at %s: %v (continuing without NATS)", natsURL, err)
+	} else {
+		log.Printf("connected to NATS at %s", natsURL)
+		defer nc.Close()
+	}
+
+	var publisher usecase.EventPublisher
+	if nc != nil {
+		publisher = infra.NewNATSPublisher(nc)
+	} else {
+		publisher = &infra.NoopPublisher{}
+	}
+
+	uc := usecase.NewFacadeUseCase(profileGW, portfolioGW, verificationGW, publisher)
 	h := handler.NewFacadeHandler(uc)
 
 	lis, err := net.Listen("tcp", ":"+port)

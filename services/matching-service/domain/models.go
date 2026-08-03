@@ -9,6 +9,7 @@ type MatchCandidate struct {
 	WorkerID string
 	Name     string
 	Score    float64
+	CityID   string
 }
 
 type MatchResult struct {
@@ -47,10 +48,17 @@ type MatchFoundEvent struct {
 	WorkerName string
 }
 
+type TaskReassignedEvent struct {
+	TaskID        string
+	ClientID      string
+	NewWorkerName string
+}
+
 type WorkerInfo struct {
 	ID     string
 	Name   string
 	Skills []string
+	CityID string
 }
 
 type AnalysisResult struct {

@@ -16,10 +16,12 @@ const (
 
 type MatchRepository interface {
 	CreatePendingIfAbsent(taskID string) (matchID string, alreadyCompleted bool)
-
+	CreateNewMatch(taskID string) string
 	CompleteWithEvent(matchID string, candidates []domain.MatchCandidate, payload []byte, subject string) bool
-
+	AddOutboxEvent(subject string, payload []byte)
 	GetByID(id string) (*domain.MatchResult, error)
+	GetFirstByTaskID(taskID string) (*domain.MatchResult, error)
+	MarkRejectionProcessed(key string) bool
 }
 
 type SkillAnalyzer interface {
@@ -84,6 +86,7 @@ func (uc *MatchingUseCase) ProcessTaskCreated(taskID, description, city string) 
 		workerID string
 		name     string
 		rating   float64
+		cityID   string
 	}
 	var candidates []candidateWithRating
 	for _, w := range workers {
@@ -96,6 +99,7 @@ func (uc *MatchingUseCase) ProcessTaskCreated(taskID, description, city string) 
 			workerID: w.ID,
 			name:     w.Name,
 			rating:   rating,
+			cityID:   w.CityID,
 		})
 	}
 
@@ -117,6 +121,7 @@ func (uc *MatchingUseCase) ProcessTaskCreated(taskID, description, city string) 
 			WorkerID: c.workerID,
 			Name:     c.name,
 			Score:    c.rating,
+			CityID:   c.cityID,
 		}
 	}
 

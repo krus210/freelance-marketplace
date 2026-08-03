@@ -2,11 +2,17 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"log"
 	"strings"
 
 	"github.com/sskorolev/freelance-marketplace/services/worker-facade/domain"
 )
+
+type EventPublisher interface {
+	Publish(subject string, payload []byte) error
+}
 
 type ProfileProvider interface {
 	GetProfile(ctx context.Context, workerID string) (*domain.WorkerProfile, error)
@@ -21,17 +27,21 @@ type VerificationProvider interface {
 	GetStatus(ctx context.Context, workerID string) (bool, error)
 }
 
+const natsSubjectOfferRejected = "task.offer.rejected"
+
 type FacadeUseCase struct {
 	profiles     ProfileProvider
 	portfolios   PortfolioProvider
 	verification VerificationProvider
+	publisher    EventPublisher
 }
 
-func NewFacadeUseCase(profiles ProfileProvider, portfolios PortfolioProvider, verification VerificationProvider) *FacadeUseCase {
+func NewFacadeUseCase(profiles ProfileProvider, portfolios PortfolioProvider, verification VerificationProvider, publisher EventPublisher) *FacadeUseCase {
 	return &FacadeUseCase{
 		profiles:     profiles,
 		portfolios:   portfolios,
 		verification: verification,
+		publisher:    publisher,
 	}
 }
 
@@ -116,6 +126,20 @@ func (uc *FacadeUseCase) GetWorkerWithRating(ctx context.Context, workerID strin
 		return nil, 0, 0, err
 	}
 	return worker, 0, 0, nil
+}
+
+func (uc *FacadeUseCase) RejectOffer(workerID, taskID string) error {
+	if workerID == "" {
+		return fmt.Errorf("worker_id is required")
+	}
+	if taskID == "" {
+		return fmt.Errorf("task_id is required")
+	}
+	payload, err := json.Marshal(domain.OfferRejectedEvent{TaskID: taskID, WorkerID: workerID})
+	if err != nil {
+		return err
+	}
+	return uc.publisher.Publish(natsSubjectOfferRejected, payload)
 }
 
 func hasMatchingSkill(workerSkills, requestedSkills []string) bool {

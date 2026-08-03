@@ -24,6 +24,11 @@ type PortfolioItem struct {
 	SkillsUsed  []string
 }
 
+type OfferRejectedEvent struct {
+	TaskID   string
+	WorkerID string
+}
+
 type WorkerProfile struct {
 	ID         string
 	Name       string

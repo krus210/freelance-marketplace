@@ -14,6 +14,7 @@ type FacadeUseCase interface {
 	GetWorkersBatch(ctx context.Context, workerIDs []string) ([]*domain.Worker, error)
 	SearchBySkills(ctx context.Context, skills []string, limit int32) ([]*domain.Worker, error)
 	GetWorkerWithRating(ctx context.Context, workerID string) (*domain.Worker, float64, int32, error)
+	RejectOffer(workerID, taskID string) error
 }
 
 type FacadeHandler struct {
@@ -79,6 +80,19 @@ func (h *FacadeHandler) GetWorkerWithRating(ctx context.Context, req *workerfaca
 		AverageRating: avgRating,
 		ReviewCount:   reviewCount,
 	}, nil
+}
+
+func (h *FacadeHandler) RejectOffer(ctx context.Context, req *workerfacadev1.RejectOfferRequest) (*workerfacadev1.RejectOfferResponse, error) {
+	if req.GetWorkerId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "worker_id is required")
+	}
+	if req.GetTaskId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "task_id is required")
+	}
+	if err := h.uc.RejectOffer(req.GetWorkerId(), req.GetTaskId()); err != nil {
+		return nil, status.Errorf(codes.Internal, "reject offer: %v", err)
+	}
+	return &workerfacadev1.RejectOfferResponse{Success: true}, nil
 }
 
 func toProtoWorker(w *domain.Worker) *workerfacadev1.Worker {

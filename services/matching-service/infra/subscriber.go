@@ -8,7 +8,10 @@ import (
 	"github.com/sskorolev/freelance-marketplace/services/matching-service/domain"
 )
 
-const natsSubjectTaskCreated = "task.created"
+const (
+	natsSubjectTaskCreated      = "task.created"
+	natsSubjectOfferRejected    = "task.offer.rejected"
+)
 
 type natsTaskCreatedPayload struct {
 	TaskID      string `json:"task_id"`
@@ -17,8 +20,17 @@ type natsTaskCreatedPayload struct {
 	City        string `json:"city"`
 }
 
+type natsOfferRejectedPayload struct {
+	TaskID   string `json:"task_id"`
+	WorkerID string `json:"worker_id"`
+}
+
 type TaskCreatedHandler interface {
 	ProcessTaskCreated(taskID, description, city string)
+}
+
+type OfferRejectedHandler interface {
+	ProcessOfferRejected(taskID, rejectedWorkerID string)
 }
 
 type NATSSubscriber struct {
@@ -42,6 +54,22 @@ func (s *NATSSubscriber) SubscribeTaskCreated(handler TaskCreatedHandler) error 
 		return err
 	}
 	log.Printf("subscribed to NATS subject %s", natsSubjectTaskCreated)
+	return nil
+}
+
+func (s *NATSSubscriber) SubscribeOfferRejected(handler OfferRejectedHandler) error {
+	_, err := s.nc.Subscribe(natsSubjectOfferRejected, func(msg *nats.Msg) {
+		var payload natsOfferRejectedPayload
+		if err := json.Unmarshal(msg.Data, &payload); err != nil {
+			log.Printf("failed to unmarshal task.offer.rejected: %v", err)
+			return
+		}
+		handler.ProcessOfferRejected(payload.TaskID, payload.WorkerID)
+	})
+	if err != nil {
+		return err
+	}
+	log.Printf("subscribed to NATS subject %s", natsSubjectOfferRejected)
 	return nil
 }
 

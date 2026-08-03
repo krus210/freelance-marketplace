@@ -95,6 +95,37 @@ func (r *MemoryTaskRepository) List(clientID string) ([]domain.Task, error) {
 	return tasks, nil
 }
 
+func (r *MemoryTaskRepository) UpdateStatusWithEvent(id, status, subject string, payload []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	task, ok := r.tasks[id]
+	if !ok {
+		return fmt.Errorf("task %s not found", id)
+	}
+	task.Status = status
+
+	r.evtSeq++
+	r.outbox = append(r.outbox, &domain.OutboxEvent{
+		ID:      fmt.Sprintf("evt-%d", r.evtSeq),
+		Subject: subject,
+		Payload: payload,
+	})
+	return nil
+}
+
+func (r *MemoryTaskRepository) IncrementReassignmentCount(id string) (int32, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	task, ok := r.tasks[id]
+	if !ok {
+		return 0, fmt.Errorf("task %s not found", id)
+	}
+	task.ReassignmentCount++
+	return task.ReassignmentCount, nil
+}
+
 func (r *MemoryTaskRepository) PollEvents() []domain.OutboxEvent {
 	r.mu.Lock()
 	defer r.mu.Unlock()

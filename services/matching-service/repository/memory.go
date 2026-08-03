@@ -8,16 +8,20 @@ import (
 )
 
 type MemoryMatchRepository struct {
-	mu      sync.Mutex
-	results map[string]*domain.MatchResult
-	outbox  []*domain.OutboxEvent
-	seq     int
-	evtSeq  int
+	mu          sync.Mutex
+	results     map[string]*domain.MatchResult
+	firstByTask map[string]string
+	rejections  map[string]bool
+	outbox      []*domain.OutboxEvent
+	seq         int
+	evtSeq      int
 }
 
 func NewMemoryMatchRepository() *MemoryMatchRepository {
 	return &MemoryMatchRepository{
-		results: make(map[string]*domain.MatchResult),
+		results:     make(map[string]*domain.MatchResult),
+		firstByTask: make(map[string]string),
+		rejections:  make(map[string]bool),
 	}
 }
 
@@ -35,10 +39,9 @@ func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID string) (matchID st
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	for _, result := range r.results {
-		if result.TaskID == taskID {
-			return result.MatchID, result.Status == domain.MatchStatusCompleted
-		}
+	if existing, ok := r.firstByTask[taskID]; ok {
+		result := r.results[existing]
+		return result.MatchID, result.Status == domain.MatchStatusCompleted
 	}
 
 	matchID = r.nextID()
@@ -47,7 +50,57 @@ func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID string) (matchID st
 		TaskID:  taskID,
 		Status:  domain.MatchStatusPending,
 	}
+	r.firstByTask[taskID] = matchID
 	return matchID, false
+}
+
+func (r *MemoryMatchRepository) CreateNewMatch(taskID string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	matchID := r.nextID()
+	r.results[matchID] = &domain.MatchResult{
+		MatchID: matchID,
+		TaskID:  taskID,
+		Status:  domain.MatchStatusPending,
+	}
+	return matchID
+}
+
+func (r *MemoryMatchRepository) GetFirstByTaskID(taskID string) (*domain.MatchResult, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	matchID, ok := r.firstByTask[taskID]
+	if !ok {
+		return nil, domain.NewMatchNotFound(taskID)
+	}
+	result := r.results[matchID]
+	copy := *result
+	copy.Candidates = append([]domain.MatchCandidate(nil), result.Candidates...)
+	return &copy, nil
+}
+
+func (r *MemoryMatchRepository) MarkRejectionProcessed(key string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if r.rejections[key] {
+		return false
+	}
+	r.rejections[key] = true
+	return true
+}
+
+func (r *MemoryMatchRepository) AddOutboxEvent(subject string, payload []byte) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.outbox = append(r.outbox, &domain.OutboxEvent{
+		ID:      r.nextEventID(),
+		Subject: subject,
+		Payload: payload,
+	})
 }
 
 func (r *MemoryMatchRepository) CompleteWithEvent(matchID string, candidates []domain.MatchCandidate, payload []byte, subject string) bool {
