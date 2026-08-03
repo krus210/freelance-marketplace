@@ -8,7 +8,7 @@ import (
 
 type NotificationUseCase interface {
 	SendOffer(workerID, taskID, message string) (string, bool)
-	SendNotification(notifType, recipientID, title string) (string, bool)
+	SendNotification(notifType, recipientID, title, body string) (string, bool)
 }
 
 type NotificationHandler struct {
@@ -29,7 +29,7 @@ func (h *NotificationHandler) SendOffer(_ context.Context, req *notificationv1.S
 }
 
 func (h *NotificationHandler) SendNotification(_ context.Context, req *notificationv1.SendNotificationRequest) (*notificationv1.SendNotificationResponse, error) {
-	notifID, success := h.uc.SendNotification(req.GetType(), req.GetRecipientId(), req.GetTitle())
+	notifID, success := h.uc.SendNotification(req.GetType(), req.GetRecipientId(), req.GetTitle(), req.GetBody())
 	return &notificationv1.SendNotificationResponse{
 		Success:        success,
 		NotificationId: notifID,

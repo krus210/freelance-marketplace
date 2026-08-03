@@ -50,6 +50,14 @@ func main() {
 		defer cancel()
 		go outbox.Start(ctx)
 		log.Printf("outbox publisher started")
+
+		subscriber := infra.NewNATSSubscriber(nc)
+		if err := subscriber.SubscribeOfferRejected(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to offer.rejected: %v", err)
+		}
+		if err := subscriber.SubscribeMatchNotFound(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to match.not_found: %v", err)
+		}
 	}
 
 	lis, err := net.Listen("tcp", ":"+port)

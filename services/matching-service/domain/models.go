@@ -51,6 +51,7 @@ type WorkerInfo struct {
 	ID     string
 	Name   string
 	Skills []string
+	CityID string
 }
 
 type AnalysisResult struct {
@@ -71,4 +72,17 @@ type OutboxEvent struct {
 	Subject   string
 	Payload   []byte
 	Published bool
+}
+
+type ReassignmentEvent struct {
+	TaskID             string
+	Description        string
+	City               string
+	RejectedWorkerIDs  []string
+	ReassignmentCount  int32
+}
+
+type MatchNotFoundEvent struct {
+	TaskID string
+	Reason string
 }

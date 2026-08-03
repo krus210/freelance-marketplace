@@ -26,6 +26,12 @@ func (r *MemoryMatchRepository) nextID() string {
 	return fmt.Sprintf("match-%d", r.seq)
 }
 
+func (r *MemoryMatchRepository) NextMatchID() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.nextID()
+}
+
 func (r *MemoryMatchRepository) nextEventID() string {
 	r.evtSeq++
 	return fmt.Sprintf("mevt-%d", r.evtSeq)

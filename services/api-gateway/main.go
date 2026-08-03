@@ -8,6 +8,7 @@ import (
 
 	gatewayv1 "github.com/sskorolev/freelance-marketplace/gen/api-gateway/v1"
 	taskv1 "github.com/sskorolev/freelance-marketplace/gen/task/v1"
+	workerfacadev1 "github.com/sskorolev/freelance-marketplace/gen/worker-facade/v1"
 	"github.com/sskorolev/freelance-marketplace/services/api-gateway/gateway"
 	"github.com/sskorolev/freelance-marketplace/services/api-gateway/handler"
 	"github.com/sskorolev/freelance-marketplace/services/api-gateway/usecase"
@@ -17,9 +18,10 @@ import (
 )
 
 const (
-	defaultHTTPPort        = "8080"
-	defaultGRPCPort        = "50051"
-	defaultTaskServiceAddr = "localhost:50052"
+	defaultHTTPPort         = "8080"
+	defaultGRPCPort         = "50051"
+	defaultTaskServiceAddr  = "localhost:50052"
+	defaultFacadeServiceAddr = "localhost:50054"
 )
 
 func main() {
@@ -35,6 +37,10 @@ func main() {
 	if taskAddr == "" {
 		taskAddr = defaultTaskServiceAddr
 	}
+	facadeAddr := os.Getenv("FACADE_SERVICE_ADDR")
+	if facadeAddr == "" {
+		facadeAddr = defaultFacadeServiceAddr
+	}
 
 	taskConn, err := grpc.NewClient(taskAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -42,8 +48,15 @@ func main() {
 	}
 	defer taskConn.Close()
 
+	facadeConn, err := grpc.NewClient(facadeAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatalf("failed to connect to worker-facade: %v", err)
+	}
+	defer facadeConn.Close()
+
 	taskGW := gateway.NewTaskGateway(taskv1.NewTaskServiceClient(taskConn))
-	uc := usecase.NewGatewayUseCase(taskGW)
+	facadeGW := gateway.NewFacadeGateway(workerfacadev1.NewWorkerFacadeServiceClient(facadeConn))
+	uc := usecase.NewGatewayUseCase(taskGW, facadeGW)
 	grpcHandler := handler.NewGatewayGRPCHandler(uc)
 	httpHandler := handler.NewGatewayHTTPHandler(uc)
 
@@ -70,6 +83,7 @@ func main() {
 		httpHandler.HandleListTasks(w, r)
 	})
 	mux.HandleFunc("/api/v1/tasks/", httpHandler.HandleGetTask)
+	mux.HandleFunc("/api/v1/tasks/reject", httpHandler.HandleRejectOffer)
 
 	log.Printf("api-gateway HTTP server listening on :%s", httpPort)
 	if err := http.ListenAndServe(":"+httpPort, mux); err != nil {

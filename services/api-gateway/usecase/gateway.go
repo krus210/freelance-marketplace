@@ -12,12 +12,17 @@ type TaskProvider interface {
 	ListTasks(ctx context.Context, clientID string) ([]domain.Task, error)
 }
 
-type GatewayUseCase struct {
-	tasks TaskProvider
+type FacadeProvider interface {
+	RejectOffer(ctx context.Context, taskID, workerID string) (bool, error)
 }
 
-func NewGatewayUseCase(tasks TaskProvider) *GatewayUseCase {
-	return &GatewayUseCase{tasks: tasks}
+type GatewayUseCase struct {
+	tasks  TaskProvider
+	facade FacadeProvider
+}
+
+func NewGatewayUseCase(tasks TaskProvider, facade FacadeProvider) *GatewayUseCase {
+	return &GatewayUseCase{tasks: tasks, facade: facade}
 }
 
 func (uc *GatewayUseCase) CreateTask(ctx context.Context, params domain.CreateTaskParams) (string, error) {
@@ -30,4 +35,8 @@ func (uc *GatewayUseCase) GetTask(ctx context.Context, taskID string) (*domain.T
 
 func (uc *GatewayUseCase) ListTasks(ctx context.Context, clientID string) ([]domain.Task, error) {
 	return uc.tasks.ListTasks(ctx, clientID)
+}
+
+func (uc *GatewayUseCase) RejectOffer(ctx context.Context, taskID, workerID string) (bool, error) {
+	return uc.facade.RejectOffer(ctx, taskID, workerID)
 }

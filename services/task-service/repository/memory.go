@@ -71,6 +71,25 @@ func (r *MemoryTaskRepository) CreateWithEvent(task *domain.Task, subject string
 	return nil
 }
 
+func (r *MemoryTaskRepository) UpdateWithEvent(task *domain.Task, subject string, payload []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	existing, ok := r.tasks[task.ID]
+	if !ok {
+		return fmt.Errorf("task %s not found", task.ID)
+	}
+	*existing = *task
+
+	r.evtSeq++
+	r.outbox = append(r.outbox, &domain.OutboxEvent{
+		ID:      fmt.Sprintf("evt-%d", r.evtSeq),
+		Subject: subject,
+		Payload: payload,
+	})
+	return nil
+}
+
 func (r *MemoryTaskRepository) GetByID(id string) (*domain.Task, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

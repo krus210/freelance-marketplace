@@ -11,6 +11,7 @@ type GatewayUseCase interface {
 	CreateTask(ctx context.Context, params domain.CreateTaskParams) (string, error)
 	GetTask(ctx context.Context, taskID string) (*domain.Task, error)
 	ListTasks(ctx context.Context, clientID string) ([]domain.Task, error)
+	RejectOffer(ctx context.Context, taskID, workerID string) (bool, error)
 }
 
 type GatewayGRPCHandler struct {

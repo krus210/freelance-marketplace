@@ -1,17 +1,21 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net"
 	"os"
 
+	"github.com/nats-io/nats.go"
 	portfoliov1 "github.com/sskorolev/freelance-marketplace/gen/portfolio/v1"
 	verificationv1 "github.com/sskorolev/freelance-marketplace/gen/verification/v1"
 	workerfacadev1 "github.com/sskorolev/freelance-marketplace/gen/worker-facade/v1"
 	workerprofilev1 "github.com/sskorolev/freelance-marketplace/gen/worker-profile/v1"
 	"github.com/sskorolev/freelance-marketplace/services/worker-facade/gateway"
 	"github.com/sskorolev/freelance-marketplace/services/worker-facade/handler"
+	"github.com/sskorolev/freelance-marketplace/services/worker-facade/infra"
+	"github.com/sskorolev/freelance-marketplace/services/worker-facade/repository"
 	"github.com/sskorolev/freelance-marketplace/services/worker-facade/usecase"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -23,6 +27,7 @@ const (
 	defaultWorkerProfileAddr = "localhost:50055"
 	defaultPortfolioAddr     = "localhost:50056"
 	defaultVerificationAddr  = "localhost:50057"
+	defaultNATSURL           = "nats://localhost:4222"
 )
 
 func getEnvOrDefault(key, defaultVal string) string {
@@ -66,8 +71,24 @@ func main() {
 	portfolioGW := gateway.NewPortfolioGateway(portfoliov1.NewPortfolioServiceClient(portfolioConn))
 	verificationGW := gateway.NewVerificationGateway(verificationv1.NewVerificationServiceClient(verificationConn))
 
-	uc := usecase.NewFacadeUseCase(profileGW, portfolioGW, verificationGW)
+	workerRepo := repository.NewMemoryWorkerRepository()
+	uc := usecase.NewFacadeUseCase(profileGW, portfolioGW, verificationGW, workerRepo)
 	h := handler.NewFacadeHandler(uc)
+
+	natsURL := getEnvOrDefault("NATS_URL", defaultNATSURL)
+	nc, err := nats.Connect(natsURL)
+	if err != nil {
+		log.Printf("WARNING: failed to connect to NATS at %s: %v (continuing without NATS)", natsURL, err)
+	} else {
+		log.Printf("connected to NATS at %s", natsURL)
+		defer nc.Close()
+
+		outbox := infra.NewOutboxPublisher(nc, workerRepo)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go outbox.Start(ctx)
+		log.Printf("outbox publisher started")
+	}
 
 	lis, err := net.Listen("tcp", ":"+port)
 	if err != nil {

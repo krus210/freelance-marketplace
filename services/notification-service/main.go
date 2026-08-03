@@ -44,6 +44,12 @@ func main() {
 		if err := subscriber.SubscribeMatchFound(uc); err != nil {
 			log.Printf("WARNING: failed to subscribe to match.found: %v", err)
 		}
+		if err := subscriber.SubscribeTaskRejected(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to task.rejected: %v", err)
+		}
+		if err := subscriber.SubscribeTaskFailed(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to task.failed: %v", err)
+		}
 	}
 
 	lis, err := net.Listen("tcp", ":"+port)

@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"strings"
 
@@ -21,17 +22,23 @@ type VerificationProvider interface {
 	GetStatus(ctx context.Context, workerID string) (bool, error)
 }
 
+type OutboxWriter interface {
+	CreateWithEvent(subject string, payload []byte) error
+}
+
 type FacadeUseCase struct {
 	profiles     ProfileProvider
 	portfolios   PortfolioProvider
 	verification VerificationProvider
+	outbox       OutboxWriter
 }
 
-func NewFacadeUseCase(profiles ProfileProvider, portfolios PortfolioProvider, verification VerificationProvider) *FacadeUseCase {
+func NewFacadeUseCase(profiles ProfileProvider, portfolios PortfolioProvider, verification VerificationProvider, outbox OutboxWriter) *FacadeUseCase {
 	return &FacadeUseCase{
 		profiles:     profiles,
 		portfolios:   portfolios,
 		verification: verification,
+		outbox:       outbox,
 	}
 }
 
@@ -116,6 +123,30 @@ func (uc *FacadeUseCase) GetWorkerWithRating(ctx context.Context, workerID strin
 		return nil, 0, 0, err
 	}
 	return worker, 0, 0, nil
+}
+
+const natsSubjectOfferRejected = "offer.rejected"
+
+func (uc *FacadeUseCase) RejectOffer(taskID, workerID string) bool {
+	payload, err := json.Marshal(struct {
+		TaskID   string `json:"task_id"`
+		WorkerID string `json:"worker_id"`
+	}{
+		TaskID:   taskID,
+		WorkerID: workerID,
+	})
+	if err != nil {
+		log.Printf("failed to marshal offer.rejected: %v", err)
+		return false
+	}
+
+	if err := uc.outbox.CreateWithEvent(natsSubjectOfferRejected, payload); err != nil {
+		log.Printf("failed to write offer.rejected outbox event: %v", err)
+		return false
+	}
+
+	log.Printf("worker %s rejected offer for task %s", workerID, taskID)
+	return true
 }
 
 func hasMatchingSkill(workerSkills, requestedSkills []string) bool {
