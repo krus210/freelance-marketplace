@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 
 	taskv1 "github.com/sskorolev/freelance-marketplace/gen/task/v1"
 	"github.com/sskorolev/freelance-marketplace/services/task-service/domain"
@@ -13,6 +14,8 @@ type TaskUseCase interface {
 	CreateTask(description, clientID, city string) (string, error)
 	GetTask(id string) (*domain.Task, error)
 	ListTasks(clientID string) ([]domain.Task, error)
+	RejectAssignment(taskID, workerID, reason string) (*domain.Task, error)
+	MarkFailed(taskID, reason string) (*domain.Task, error)
 }
 
 type TaskHandler struct {
@@ -51,6 +54,33 @@ func (h *TaskHandler) ListTasks(ctx context.Context, req *taskv1.ListTasksReques
 		protoTasks = append(protoTasks, domainToProto(&tasks[i]))
 	}
 	return &taskv1.ListTasksResponse{Tasks: protoTasks}, nil
+}
+
+func (h *TaskHandler) RejectAssignment(ctx context.Context, req *taskv1.RejectAssignmentRequest) (*taskv1.RejectAssignmentResponse, error) {
+	task, err := h.uc.RejectAssignment(req.GetTaskId(), req.GetWorkerId(), req.GetReason())
+	if err != nil {
+		var invalid *domain.ErrInvalidStatus
+		if errors.As(err, &invalid) {
+			return nil, status.Errorf(codes.FailedPrecondition, "reject: %v", err)
+		}
+		return nil, status.Errorf(codes.Internal, "reject: %v", err)
+	}
+	return &taskv1.RejectAssignmentResponse{
+		Accepted:          true,
+		ReassignmentCount: task.ReassignmentCount,
+	}, nil
+}
+
+func (h *TaskHandler) MarkFailed(ctx context.Context, req *taskv1.MarkFailedRequest) (*taskv1.MarkFailedResponse, error) {
+	task, err := h.uc.MarkFailed(req.GetTaskId(), req.GetReason())
+	if err != nil {
+		var invalid *domain.ErrInvalidStatus
+		if errors.As(err, &invalid) {
+			return nil, status.Errorf(codes.FailedPrecondition, "mark failed: %v", err)
+		}
+		return nil, status.Errorf(codes.Internal, "mark failed: %v", err)
+	}
+	return &taskv1.MarkFailedResponse{Success: task != nil}, nil
 }
 
 func domainToProto(t *domain.Task) *taskv1.Task {

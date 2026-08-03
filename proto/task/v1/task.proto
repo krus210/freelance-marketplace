@@ -8,6 +8,8 @@ service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc RejectAssignment(RejectAssignmentRequest) returns (RejectAssignmentResponse);
+  rpc MarkFailed(MarkFailedRequest) returns (MarkFailedResponse);
 }
 
 message CreateTaskRequest {
@@ -44,4 +46,24 @@ message ListTasksRequest {
 
 message ListTasksResponse {
   repeated Task tasks = 1;
+}
+
+message RejectAssignmentRequest {
+  string task_id = 1;
+  string worker_id = 2;
+  string reason = 3;
+}
+
+message RejectAssignmentResponse {
+  bool accepted = 1;
+  int32 reassignment_count = 2;
+}
+
+message MarkFailedRequest {
+  string task_id = 1;
+  string reason = 2;
+}
+
+message MarkFailedResponse {
+  bool success = 1;
 }

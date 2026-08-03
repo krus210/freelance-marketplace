@@ -9,13 +9,23 @@ type MatchCandidate struct {
 	WorkerID string
 	Name     string
 	Score    float64
+	City     string
+	Distance float64
 }
 
 type MatchResult struct {
-	MatchID    string
-	TaskID     string
-	Candidates []MatchCandidate
-	Status     string
+	MatchID         string
+	TaskID          string
+	ClientID        string
+	City            string
+	Candidates      []MatchCandidate
+	ExcludedWorkers []string
+	Status          string
+}
+
+type CityPair struct {
+	From string
+	To   string
 }
 
 func (m *MatchResult) IsCompleted() bool {
@@ -47,9 +57,31 @@ type MatchFoundEvent struct {
 	WorkerName string
 }
 
+type TaskRejectedEvent struct {
+	TaskID            string
+	RejectedWorkerID  string
+	ReassignmentCount int32
+	ClientID          string
+	City              string
+}
+
+type TaskReassignedEvent struct {
+	TaskID       string
+	ClientID     string
+	NewWorkerID  string
+	Attempt      int32
+}
+
+type TaskFailedEvent struct {
+	TaskID   string
+	ClientID string
+	Reason   string
+}
+
 type WorkerInfo struct {
 	ID     string
 	Name   string
+	City   string
 	Skills []string
 }
 

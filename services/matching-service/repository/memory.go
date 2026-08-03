@@ -5,19 +5,22 @@ import (
 	"sync"
 
 	"github.com/sskorolev/freelance-marketplace/services/matching-service/domain"
+	"github.com/sskorolev/freelance-marketplace/services/matching-service/usecase"
 )
 
 type MemoryMatchRepository struct {
-	mu      sync.Mutex
-	results map[string]*domain.MatchResult
-	outbox  []*domain.OutboxEvent
-	seq     int
-	evtSeq  int
+	mu        sync.Mutex
+	results   map[string]*domain.MatchResult
+	primaryBy map[string]string
+	outbox    []*domain.OutboxEvent
+	seq       int
+	evtSeq    int
 }
 
 func NewMemoryMatchRepository() *MemoryMatchRepository {
 	return &MemoryMatchRepository{
-		results: make(map[string]*domain.MatchResult),
+		results:   make(map[string]*domain.MatchResult),
+		primaryBy: make(map[string]string),
 	}
 }
 
@@ -31,26 +34,47 @@ func (r *MemoryMatchRepository) nextEventID() string {
 	return fmt.Sprintf("mevt-%d", r.evtSeq)
 }
 
-func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID string) (matchID string, alreadyCompleted bool) {
+func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID, clientID, city string) (matchID string, alreadyCompleted bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	for _, result := range r.results {
-		if result.TaskID == taskID {
-			return result.MatchID, result.Status == domain.MatchStatusCompleted
-		}
+	if primaryID, ok := r.primaryBy[taskID]; ok {
+		result := r.results[primaryID]
+		return result.MatchID, result.Status == domain.MatchStatusCompleted
 	}
 
 	matchID = r.nextID()
 	r.results[matchID] = &domain.MatchResult{
-		MatchID: matchID,
-		TaskID:  taskID,
-		Status:  domain.MatchStatusPending,
+		MatchID:  matchID,
+		TaskID:   taskID,
+		ClientID: clientID,
+		City:     city,
+		Status:   domain.MatchStatusPending,
 	}
+	r.primaryBy[taskID] = matchID
 	return matchID, false
 }
 
+func (r *MemoryMatchRepository) CreateRetryAttempt(taskID, clientID, city string) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	matchID := r.nextID()
+	r.results[matchID] = &domain.MatchResult{
+		MatchID:  matchID,
+		TaskID:   taskID,
+		ClientID: clientID,
+		City:     city,
+		Status:   domain.MatchStatusPending,
+	}
+	return matchID, nil
+}
+
 func (r *MemoryMatchRepository) CompleteWithEvent(matchID string, candidates []domain.MatchCandidate, payload []byte, subject string) bool {
+	return r.CompleteWithEvents(matchID, candidates, nil, []usecase.MatchEvent{{Subject: subject, Payload: payload}})
+}
+
+func (r *MemoryMatchRepository) CompleteWithEvents(matchID string, candidates []domain.MatchCandidate, excluded []string, events []usecase.MatchEvent) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -63,7 +87,31 @@ func (r *MemoryMatchRepository) CompleteWithEvent(matchID string, candidates []d
 	}
 
 	existing.Candidates = append([]domain.MatchCandidate(nil), candidates...)
+	if excluded != nil {
+		existing.ExcludedWorkers = append([]string(nil), excluded...)
+	}
 	existing.Status = domain.MatchStatusCompleted
+
+	if primaryID, ok := r.primaryBy[existing.TaskID]; ok && primaryID != matchID {
+		if primary := r.results[primaryID]; primary != nil && excluded != nil {
+			primary.ExcludedWorkers = append([]string(nil), excluded...)
+		}
+	}
+
+	for _, e := range events {
+		evtID := r.nextEventID()
+		r.outbox = append(r.outbox, &domain.OutboxEvent{
+			ID:      evtID,
+			Subject: e.Subject,
+			Payload: e.Payload,
+		})
+	}
+	return true
+}
+
+func (r *MemoryMatchRepository) AppendOutboxEvent(subject string, payload []byte) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
 	evtID := r.nextEventID()
 	r.outbox = append(r.outbox, &domain.OutboxEvent{
@@ -83,6 +131,22 @@ func (r *MemoryMatchRepository) GetByID(id string) (*domain.MatchResult, error) 
 	}
 	copy := *result
 	copy.Candidates = append([]domain.MatchCandidate(nil), result.Candidates...)
+	copy.ExcludedWorkers = append([]string(nil), result.ExcludedWorkers...)
+	r.mu.Unlock()
+	return &copy, nil
+}
+
+func (r *MemoryMatchRepository) GetByTaskID(taskID string) (*domain.MatchResult, error) {
+	r.mu.Lock()
+	primaryID, ok := r.primaryBy[taskID]
+	if !ok {
+		r.mu.Unlock()
+		return nil, domain.NewMatchNotFound(taskID)
+	}
+	result := r.results[primaryID]
+	copy := *result
+	copy.Candidates = append([]domain.MatchCandidate(nil), result.Candidates...)
+	copy.ExcludedWorkers = append([]string(nil), result.ExcludedWorkers...)
 	r.mu.Unlock()
 	return &copy, nil
 }

@@ -50,6 +50,11 @@ func main() {
 		defer cancel()
 		go outbox.Start(ctx)
 		log.Printf("outbox publisher started")
+
+		subscriber := infra.NewNATSSubscriber(nc)
+		if err := subscriber.SubscribeTaskFailed(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to task.failed: %v", err)
+		}
 	}
 
 	lis, err := net.Listen("tcp", ":"+port)

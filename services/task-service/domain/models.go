@@ -39,11 +39,48 @@ func (t *Task) Assign() error {
 	return nil
 }
 
+func (t *Task) Reject(workerID string) error {
+	if t.Status != TaskStatusAssigned {
+		return &ErrInvalidStatus{From: t.Status, To: TaskStatusOpen}
+	}
+	if t.AssignedWorkerID != workerID {
+		return &ErrInvalidStatus{From: t.Status, To: TaskStatusOpen}
+	}
+	t.Status = TaskStatusOpen
+	t.AssignedWorkerID = ""
+	t.ReassignmentCount++
+	return nil
+}
+
+func (t *Task) Fail() error {
+	if t.Status == TaskStatusFailed {
+		return &ErrInvalidStatus{From: t.Status, To: TaskStatusFailed}
+	}
+	t.Status = TaskStatusFailed
+	t.AssignedWorkerID = ""
+	return nil
+}
+
 type TaskCreatedEvent struct {
 	TaskID      string
 	Description string
 	ClientID    string
 	City        string
+}
+
+type TaskRejectedEvent struct {
+	TaskID            string
+	RejectedWorkerID  string
+	ReassignmentCount int32
+	ExcludedWorkers   []string
+	ClientID          string
+	City              string
+}
+
+type TaskFailedEvent struct {
+	TaskID   string
+	ClientID string
+	Reason   string
 }
 
 type OutboxEvent struct {

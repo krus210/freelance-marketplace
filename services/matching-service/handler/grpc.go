@@ -11,7 +11,7 @@ import (
 )
 
 type MatchingUseCase interface {
-	FindMatch(taskID, description, city string) string
+	FindMatch(taskID, clientID, description, city string) string
 	GetMatchResult(matchID string) (*domain.MatchResult, error)
 }
 
@@ -25,7 +25,7 @@ func NewMatchingHandler(uc MatchingUseCase) *MatchingHandler {
 }
 
 func (h *MatchingHandler) FindMatch(_ context.Context, req *matchingv1.FindMatchRequest) (*matchingv1.FindMatchResponse, error) {
-	matchID := h.uc.FindMatch(req.GetTaskId(), req.GetDescription(), req.GetCity())
+	matchID := h.uc.FindMatch(req.GetTaskId(), req.GetClientId(), req.GetDescription(), req.GetCity())
 	return &matchingv1.FindMatchResponse{MatchId: matchID}, nil
 }
 
