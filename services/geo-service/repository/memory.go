@@ -2,12 +2,14 @@ package repository
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/sskorolev/freelance-marketplace/services/geo-service/domain"
 )
 
 type MemoryRepo struct {
 	cities  map[string]domain.City
+	cityNameToID map[string]string
 	regions map[string]domain.Region
 }
 
@@ -43,7 +45,22 @@ func NewMemoryRepo() *MemoryRepo {
 		"sverdlovsk_region":  {ID: "sverdlovsk_region", Name: "Sverdlovsk Region", Timezone: "Asia/Yekaterinburg"},
 	}
 
-	return &MemoryRepo{cities: cities, regions: regions}
+	cityNameToID := map[string]string{
+		"moscow":           "moscow",
+		"москва":           "moscow",
+		"saint petersburg": "spb",
+		"st petersburg":    "spb",
+		"санкт-петербург":  "spb",
+		"novosibirsk":      "novosibirsk",
+		"новосибирск":      "novosibirsk",
+		"kazan":            "kazan",
+		"казань":           "kazan",
+		"ekaterinburg":     "ekaterinburg",
+		"yekaterinburg":    "ekaterinburg",
+		"екатеринбург":     "ekaterinburg",
+	}
+
+	return &MemoryRepo{cities: cities, cityNameToID: cityNameToID, regions: regions}
 }
 
 func (r *MemoryRepo) GetCity(id string) (*domain.City, error) {
@@ -60,4 +77,12 @@ func (r *MemoryRepo) GetRegion(id string) (*domain.Region, error) {
 		return nil, fmt.Errorf("region %q not found", id)
 	}
 	return &region, nil
+}
+
+func (r *MemoryRepo) ResolveCityByName(name string) (*domain.City, error) {
+	cityID, ok := r.cityNameToID[strings.ToLower(strings.TrimSpace(name))]
+	if !ok {
+		return nil, fmt.Errorf("city name %q not found", name)
+	}
+	return r.GetCity(cityID)
 }

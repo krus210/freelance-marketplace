@@ -31,21 +31,22 @@ func (r *MemoryMatchRepository) nextEventID() string {
 	return fmt.Sprintf("mevt-%d", r.evtSeq)
 }
 
-func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID string) (matchID string, alreadyCompleted bool) {
+func (r *MemoryMatchRepository) CreatePendingIfAbsent(taskID string, reassignmentCount int32) (matchID string, alreadyCompleted bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	for _, result := range r.results {
-		if result.TaskID == taskID {
+		if result.TaskID == taskID && result.ReassignmentCount == reassignmentCount {
 			return result.MatchID, result.Status == domain.MatchStatusCompleted
 		}
 	}
 
 	matchID = r.nextID()
 	r.results[matchID] = &domain.MatchResult{
-		MatchID: matchID,
-		TaskID:  taskID,
-		Status:  domain.MatchStatusPending,
+		MatchID:           matchID,
+		TaskID:            taskID,
+		ReassignmentCount: reassignmentCount,
+		Status:            domain.MatchStatusPending,
 	}
 	return matchID, false
 }

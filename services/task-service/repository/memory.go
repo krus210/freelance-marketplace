@@ -60,6 +60,7 @@ func (r *MemoryTaskRepository) CreateWithEvent(task *domain.Task, subject string
 	defer r.mu.Unlock()
 
 	copy := *task
+	copy.AttemptedWorkerIDs = append([]string(nil), task.AttemptedWorkerIDs...)
 	r.tasks[task.ID] = &copy
 
 	r.evtSeq++
@@ -71,6 +72,26 @@ func (r *MemoryTaskRepository) CreateWithEvent(task *domain.Task, subject string
 	return nil
 }
 
+func (r *MemoryTaskRepository) SaveWithEvents(task *domain.Task, events []domain.OutboxEvent) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	copy := *task
+	copy.AttemptedWorkerIDs = append([]string(nil), task.AttemptedWorkerIDs...)
+	r.tasks[task.ID] = &copy
+
+	for _, event := range events {
+		r.evtSeq++
+		r.outbox = append(r.outbox, &domain.OutboxEvent{
+			ID:      fmt.Sprintf("evt-%d", r.evtSeq),
+			Subject: event.Subject,
+			Payload: append([]byte(nil), event.Payload...),
+		})
+	}
+
+	return nil
+}
+
 func (r *MemoryTaskRepository) GetByID(id string) (*domain.Task, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -79,6 +100,7 @@ func (r *MemoryTaskRepository) GetByID(id string) (*domain.Task, error) {
 		return nil, fmt.Errorf("task %s not found", id)
 	}
 	copy := *task
+	copy.AttemptedWorkerIDs = append([]string(nil), task.AttemptedWorkerIDs...)
 	return &copy, nil
 }
 

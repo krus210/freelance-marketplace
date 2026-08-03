@@ -8,17 +8,12 @@ import (
 	"github.com/sskorolev/freelance-marketplace/services/notification-service/domain"
 )
 
-const natsSubjectMatchFound = "match.found"
-
-type natsMatchFoundPayload struct {
-	TaskID     string `json:"task_id"`
-	WorkerID   string `json:"worker_id"`
-	WorkerName string `json:"worker_name"`
-	MatchID    string `json:"match_id"`
-}
-
 type MatchFoundHandler interface {
 	HandleMatchFound(event domain.MatchFoundEvent)
+}
+
+type TaskReassignmentFailedHandler interface {
+	HandleTaskReassignmentFailed(event domain.TaskReassignmentFailedEvent)
 }
 
 type NATSSubscriber struct {
@@ -30,22 +25,33 @@ func NewNATSSubscriber(nc *nats.Conn) *NATSSubscriber {
 }
 
 func (s *NATSSubscriber) SubscribeMatchFound(handler MatchFoundHandler) error {
-	_, err := s.nc.Subscribe(natsSubjectMatchFound, func(msg *nats.Msg) {
-		var payload natsMatchFoundPayload
+	_, err := s.nc.Subscribe("match.found", func(msg *nats.Msg) {
+		var payload domain.MatchFoundEvent
 		if err := json.Unmarshal(msg.Data, &payload); err != nil {
 			log.Printf("failed to unmarshal match.found: %v", err)
 			return
 		}
-		handler.HandleMatchFound(domain.MatchFoundEvent{
-			TaskID:     payload.TaskID,
-			WorkerID:   payload.WorkerID,
-			WorkerName: payload.WorkerName,
-			MatchID:    payload.MatchID,
-		})
+		handler.HandleMatchFound(payload)
 	})
 	if err != nil {
 		return err
 	}
-	log.Printf("subscribed to NATS subject %s", natsSubjectMatchFound)
+	log.Printf("subscribed to NATS subject %s", "match.found")
+	return nil
+}
+
+func (s *NATSSubscriber) SubscribeTaskReassignmentFailed(handler TaskReassignmentFailedHandler) error {
+	_, err := s.nc.Subscribe("task.reassignment-failed", func(msg *nats.Msg) {
+		var payload domain.TaskReassignmentFailedEvent
+		if err := json.Unmarshal(msg.Data, &payload); err != nil {
+			log.Printf("failed to unmarshal task.reassignment-failed: %v", err)
+			return
+		}
+		handler.HandleTaskReassignmentFailed(payload)
+	})
+	if err != nil {
+		return err
+	}
+	log.Printf("subscribed to NATS subject %s", "task.reassignment-failed")
 	return nil
 }

@@ -19,6 +19,13 @@ type NotificationUseCase struct {
 	dedup DedupStore
 }
 
+const (
+	reassignmentNotificationType = "task_reassigned"
+	reassignmentFailedType       = "task_reassignment_failed"
+	reassignmentTitle            = "Task reassigned"
+	reassignmentFailedTitle      = "Task reassignment failed"
+)
+
 func NewNotificationUseCase(ids IDGenerator, dedup DedupStore) *NotificationUseCase {
 	return &NotificationUseCase{ids: ids, dedup: dedup}
 }
@@ -47,4 +54,21 @@ func (uc *NotificationUseCase) HandleMatchFound(event domain.MatchFoundEvent) {
 	}
 
 	log.Printf("Sending offer to worker %s for task %s", event.WorkerID, event.TaskID)
+	uc.SendOffer(event.WorkerID, event.TaskID, "You have a new task offer")
+
+	if event.ReassignmentCount > 0 && event.ClientID != "" {
+		uc.SendNotification(reassignmentNotificationType, event.ClientID, reassignmentTitle)
+	}
+}
+
+func (uc *NotificationUseCase) HandleTaskReassignmentFailed(event domain.TaskReassignmentFailedEvent) {
+	dedupKey := event.TaskID + "#failed"
+	if !uc.dedup.MarkProcessed(dedupKey) {
+		log.Printf("duplicate task.reassignment-failed for %s, skipping", event.TaskID)
+		return
+	}
+
+	if event.ClientID != "" {
+		uc.SendNotification(reassignmentFailedType, event.ClientID, reassignmentFailedTitle)
+	}
 }

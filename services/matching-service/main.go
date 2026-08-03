@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 
+	geov1 "github.com/sskorolev/freelance-marketplace/gen/geo/v1"
 	"github.com/nats-io/nats.go"
 	matchingv1 "github.com/sskorolev/freelance-marketplace/gen/matching/v1"
 	reviewv1 "github.com/sskorolev/freelance-marketplace/gen/review/v1"
@@ -26,6 +27,7 @@ const (
 	defaultSkillAnalyzerAddr = "localhost:50059"
 	defaultWorkerFacadeAddr  = "localhost:50054"
 	defaultReviewServiceAddr = "localhost:50058"
+	defaultGeoServiceAddr    = "localhost:50060"
 	defaultNATSURL           = "nats://localhost:4222"
 )
 
@@ -34,6 +36,7 @@ func main() {
 	skillAnalyzerAddr := getEnvOrDefault("SKILL_ANALYZER_ADDR", defaultSkillAnalyzerAddr)
 	workerFacadeAddr := getEnvOrDefault("WORKER_FACADE_ADDR", defaultWorkerFacadeAddr)
 	reviewServiceAddr := getEnvOrDefault("REVIEW_SERVICE_ADDR", defaultReviewServiceAddr)
+	geoServiceAddr := getEnvOrDefault("GEO_SERVICE_ADDR", defaultGeoServiceAddr)
 	natsURL := getEnvOrDefault("NATS_URL", defaultNATSURL)
 
 	dialOpts := grpc.WithTransportCredentials(insecure.NewCredentials())
@@ -56,9 +59,16 @@ func main() {
 	}
 	defer reviewConn.Close()
 
+	geoConn, err := grpc.NewClient(geoServiceAddr, dialOpts)
+	if err != nil {
+		log.Fatalf("failed to connect to geo-service: %v", err)
+	}
+	defer geoConn.Close()
+
 	analyzerGW := gateway.NewSkillAnalyzerGateway(skillanalyzerv1.NewSkillAnalyzerServiceClient(skillAnalyzerConn))
 	searcherGW := gateway.NewWorkerFacadeGateway(workerfacadev1.NewWorkerFacadeServiceClient(workerFacadeConn))
 	ratingsGW := gateway.NewReviewGateway(reviewv1.NewReviewServiceClient(reviewConn))
+	geoGW := gateway.NewGeoGateway(geov1.NewGeoServiceClient(geoConn))
 
 	nc, err := nats.Connect(natsURL)
 	if err != nil {
@@ -69,13 +79,16 @@ func main() {
 	}
 
 	repo := repository.NewMemoryMatchRepository()
-	uc := usecase.NewMatchingUseCase(repo, analyzerGW, searcherGW, ratingsGW)
+	uc := usecase.NewMatchingUseCase(repo, analyzerGW, searcherGW, ratingsGW, geoGW)
 	h := handler.NewMatchingHandler(uc)
 
 	if nc != nil {
 		subscriber := infra.NewNATSSubscriber(nc)
 		if err := subscriber.SubscribeTaskCreated(uc); err != nil {
 			log.Printf("WARNING: failed to subscribe to task.created: %v", err)
+		}
+		if err := subscriber.SubscribeTaskOfferRejected(uc); err != nil {
+			log.Printf("WARNING: failed to subscribe to task.offer-rejected: %v", err)
 		}
 
 		outbox := infra.NewOutboxPublisher(nc, repo)

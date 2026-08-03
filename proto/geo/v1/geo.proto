@@ -6,6 +6,7 @@ option go_package = "github.com/sskorolev/freelance-marketplace/gen/geo/v1;geov1
 
 service GeoService {
   rpc GetCity(GetCityRequest) returns (GetCityResponse);
+  rpc ResolveCityByName(ResolveCityByNameRequest) returns (ResolveCityByNameResponse);
   rpc GetRegion(GetRegionRequest) returns (GetRegionResponse);
   rpc GetTimezone(GetTimezoneRequest) returns (GetTimezoneResponse);
   rpc GetDistance(GetDistanceRequest) returns (GetDistanceResponse);
@@ -17,6 +18,18 @@ message GetCityRequest {
 }
 
 message GetCityResponse {
+  string city_id = 1;
+  string name = 2;
+  string region_id = 3;
+  double latitude = 4;
+  double longitude = 5;
+}
+
+message ResolveCityByNameRequest {
+  string city_name = 1;
+}
+
+message ResolveCityByNameResponse {
   string city_id = 1;
   string name = 2;
   string region_id = 3;

@@ -11,6 +11,7 @@ import (
 
 type GeoUseCase interface {
 	GetCity(id string) (*domain.City, error)
+	ResolveCityByName(name string) (*domain.City, error)
 	GetRegion(id string) (*domain.Region, error)
 	GetTimezone(cityID string) (string, error)
 	GetDistance(cityFromID, cityToID string) (float64, error)
@@ -31,13 +32,31 @@ func (h *GeoHandler) GetCity(_ context.Context, req *geov1.GetCityRequest) (*geo
 	if err != nil {
 		return nil, status.Errorf(codes.NotFound, "city %q not found", req.GetCityId())
 	}
-	return &geov1.GetCityResponse{
+	return cityToGetCityResponse(city), nil
+}
+
+func (h *GeoHandler) ResolveCityByName(_ context.Context, req *geov1.ResolveCityByNameRequest) (*geov1.ResolveCityByNameResponse, error) {
+	city, err := h.uc.ResolveCityByName(req.GetCityName())
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "city %q not found", req.GetCityName())
+	}
+	return &geov1.ResolveCityByNameResponse{
 		CityId:    city.ID,
 		Name:      city.Name,
 		RegionId:  city.RegionID,
 		Latitude:  city.Lat,
 		Longitude: city.Lon,
 	}, nil
+}
+
+func cityToGetCityResponse(city *domain.City) *geov1.GetCityResponse {
+	return &geov1.GetCityResponse{
+		CityId:    city.ID,
+		Name:      city.Name,
+		RegionId:  city.RegionID,
+		Latitude:  city.Lat,
+		Longitude: city.Lon,
+	}
 }
 
 func (h *GeoHandler) GetRegion(_ context.Context, req *geov1.GetRegionRequest) (*geov1.GetRegionResponse, error) {

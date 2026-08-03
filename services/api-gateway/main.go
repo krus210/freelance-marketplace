@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 
 	gatewayv1 "github.com/sskorolev/freelance-marketplace/gen/api-gateway/v1"
 	taskv1 "github.com/sskorolev/freelance-marketplace/gen/task/v1"
@@ -69,7 +70,13 @@ func main() {
 		}
 		httpHandler.HandleListTasks(w, r)
 	})
-	mux.HandleFunc("/api/v1/tasks/", httpHandler.HandleGetTask)
+	mux.HandleFunc("/api/v1/tasks/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/reject") {
+			httpHandler.HandleRejectTaskOffer(w, r)
+			return
+		}
+		httpHandler.HandleGetTask(w, r)
+	})
 
 	log.Printf("api-gateway HTTP server listening on :%s", httpPort)
 	if err := http.ListenAndServe(":"+httpPort, mux); err != nil {

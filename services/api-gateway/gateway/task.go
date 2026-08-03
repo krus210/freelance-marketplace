@@ -38,6 +38,7 @@ func (g *TaskGateway) GetTask(ctx context.Context, taskID string) (*domain.Task,
 		Description:      t.GetDescription(),
 		Status:           t.GetStatus(),
 		AssignedWorkerID: t.GetAssignedWorkerId(),
+		ReassignmentCount: t.GetReassignmentCount(),
 	}, nil
 }
 
@@ -53,7 +54,26 @@ func (g *TaskGateway) ListTasks(ctx context.Context, clientID string) ([]domain.
 			Description:      t.GetDescription(),
 			Status:           t.GetStatus(),
 			AssignedWorkerID: t.GetAssignedWorkerId(),
+			ReassignmentCount: t.GetReassignmentCount(),
 		})
 	}
 	return tasks, nil
+}
+
+func (g *TaskGateway) RejectTaskOffer(ctx context.Context, params domain.RejectTaskOfferParams) (*domain.Task, error) {
+	resp, err := g.client.RejectTaskOffer(ctx, &taskv1.RejectTaskOfferRequest{
+		TaskId:   params.TaskID,
+		WorkerId: params.WorkerID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	t := resp.GetTask()
+	return &domain.Task{
+		ID:                t.GetId(),
+		Description:       t.GetDescription(),
+		Status:            t.GetStatus(),
+		AssignedWorkerID:  t.GetAssignedWorkerId(),
+		ReassignmentCount: t.GetReassignmentCount(),
+	}, nil
 }

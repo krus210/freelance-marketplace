@@ -8,6 +8,7 @@ import (
 
 type GeoRepository interface {
 	GetCity(id string) (*domain.City, error)
+	ResolveCityByName(name string) (*domain.City, error)
 	GetRegion(id string) (*domain.Region, error)
 }
 
@@ -21,6 +22,10 @@ func NewGeoUseCase(repo GeoRepository) *GeoUseCase {
 
 func (uc *GeoUseCase) GetCity(id string) (*domain.City, error) {
 	return uc.repo.GetCity(id)
+}
+
+func (uc *GeoUseCase) ResolveCityByName(name string) (*domain.City, error) {
+	return uc.repo.ResolveCityByName(name)
 }
 
 func (uc *GeoUseCase) GetRegion(id string) (*domain.Region, error) {

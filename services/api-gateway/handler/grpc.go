@@ -11,6 +11,7 @@ type GatewayUseCase interface {
 	CreateTask(ctx context.Context, params domain.CreateTaskParams) (string, error)
 	GetTask(ctx context.Context, taskID string) (*domain.Task, error)
 	ListTasks(ctx context.Context, clientID string) ([]domain.Task, error)
+	RejectTaskOffer(ctx context.Context, params domain.RejectTaskOfferParams) (*domain.Task, error)
 }
 
 type GatewayGRPCHandler struct {
@@ -62,4 +63,23 @@ func (h *GatewayGRPCHandler) ListTasks(ctx context.Context, req *gatewayv1.ListT
 		})
 	}
 	return &gatewayv1.ListTasksResponse{Tasks: protoTasks}, nil
+}
+
+func (h *GatewayGRPCHandler) RejectTaskOffer(ctx context.Context, req *gatewayv1.RejectTaskOfferRequest) (*gatewayv1.RejectTaskOfferResponse, error) {
+	task, err := h.uc.RejectTaskOffer(ctx, domain.RejectTaskOfferParams{
+		TaskID:   req.GetTaskId(),
+		WorkerID: req.GetWorkerId(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &gatewayv1.RejectTaskOfferResponse{
+		Success: true,
+		Task: &gatewayv1.Task{
+			Id:               task.ID,
+			Description:      task.Description,
+			Status:           task.Status,
+			AssignedWorkerId: task.AssignedWorkerID,
+		},
+	}, nil
 }
