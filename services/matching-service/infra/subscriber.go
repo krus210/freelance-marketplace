@@ -18,7 +18,7 @@ type natsTaskCreatedPayload struct {
 }
 
 type TaskCreatedHandler interface {
-	ProcessTaskCreated(taskID, description, city string)
+	ProcessTaskCreated(taskID, description, city, clientID string)
 }
 
 type NATSSubscriber struct {
@@ -36,7 +36,7 @@ func (s *NATSSubscriber) SubscribeTaskCreated(handler TaskCreatedHandler) error 
 			log.Printf("failed to unmarshal task.created: %v", err)
 			return
 		}
-		handler.ProcessTaskCreated(payload.TaskID, payload.Description, payload.City)
+		handler.ProcessTaskCreated(payload.TaskID, payload.Description, payload.City, payload.ClientID)
 	})
 	if err != nil {
 		return err

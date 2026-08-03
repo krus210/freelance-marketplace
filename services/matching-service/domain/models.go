@@ -9,13 +9,16 @@ type MatchCandidate struct {
 	WorkerID string
 	Name     string
 	Score    float64
+	City     string
 }
 
 type MatchResult struct {
-	MatchID    string
-	TaskID     string
-	Candidates []MatchCandidate
-	Status     string
+	MatchID           string
+	TaskID            string
+	ClientID          string
+	Candidates        []MatchCandidate
+	Status            string
+	RejectedWorkerIDs []string
 }
 
 func (m *MatchResult) IsCompleted() bool {
@@ -51,6 +54,7 @@ type WorkerInfo struct {
 	ID     string
 	Name   string
 	Skills []string
+	City   string
 }
 
 type AnalysisResult struct {
@@ -71,4 +75,10 @@ type OutboxEvent struct {
 	Subject   string
 	Payload   []byte
 	Published bool
+}
+
+type OfferRejectedEvent struct {
+	TaskID   string
+	WorkerID string
+	Reason   string
 }

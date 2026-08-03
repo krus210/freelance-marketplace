@@ -6,6 +6,7 @@ import (
 
 	matchingv1 "github.com/sskorolev/freelance-marketplace/gen/matching/v1"
 	"github.com/sskorolev/freelance-marketplace/services/matching-service/domain"
+	"github.com/sskorolev/freelance-marketplace/services/matching-service/usecase"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -13,6 +14,8 @@ import (
 type MatchingUseCase interface {
 	FindMatch(taskID, description, city string) string
 	GetMatchResult(matchID string) (*domain.MatchResult, error)
+	ProcessRejection(taskID, workerID string) (*usecase.RejectionResult, error)
+	GetNextCandidate(taskID string) (*domain.MatchCandidate, error)
 }
 
 type MatchingHandler struct {
@@ -35,6 +38,19 @@ func (h *MatchingHandler) GetMatchResult(_ context.Context, req *matchingv1.GetM
 		return nil, domainToGRPCError(err)
 	}
 	return toProtoMatchResult(result), nil
+}
+
+func (h *MatchingHandler) GetNextCandidate(_ context.Context, req *matchingv1.GetNextCandidateRequest) (*matchingv1.GetNextCandidateResponse, error) {
+	candidate, err := h.uc.GetNextCandidate(req.GetTaskId())
+	if err != nil {
+		return nil, domainToGRPCError(err)
+	}
+	return &matchingv1.GetNextCandidateResponse{
+		WorkerId: candidate.WorkerID,
+		Name:     candidate.Name,
+		Score:    candidate.Score,
+		City:     candidate.City,
+	}, nil
 }
 
 func domainToGRPCError(err error) error {

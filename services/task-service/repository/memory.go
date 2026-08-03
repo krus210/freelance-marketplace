@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"encoding/json"
 	"fmt"
 	"sync"
 
@@ -118,4 +119,41 @@ func (r *MemoryTaskRepository) MarkPublished(eventID string) {
 			return
 		}
 	}
+}
+
+func (r *MemoryTaskRepository) IncrementReassignmentCount(taskID string) (count int32, limitReached bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	task, ok := r.tasks[taskID]
+	if !ok {
+		return 0, false
+	}
+
+	task.ReassignmentCount++
+	count = task.ReassignmentCount
+
+	if count >= 3 {
+		task.Status = domain.TaskStatusFailed
+		payload, err := json.Marshal(struct {
+			TaskID            string `json:"task_id"`
+			ClientID          string `json:"client_id"`
+			ReassignmentCount int32  `json:"reassignment_count"`
+		}{
+			TaskID:            taskID,
+			ClientID:          task.ClientID,
+			ReassignmentCount: count,
+		})
+		if err == nil {
+			r.evtSeq++
+			r.outbox = append(r.outbox, &domain.OutboxEvent{
+				ID:      fmt.Sprintf("evt-%d", r.evtSeq),
+				Subject: "task.match_failed",
+				Payload: payload,
+			})
+		}
+		return count, true
+	}
+
+	return count, false
 }

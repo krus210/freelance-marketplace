@@ -7,13 +7,18 @@ import (
 	"github.com/sskorolev/freelance-marketplace/services/task-service/domain"
 )
 
-const natsSubjectTaskCreated = "task.created"
+const (
+	natsSubjectTaskCreated  = "task.created"
+	natsSubjectMatchFailed  = "task.match_failed"
+	maxReassignmentCount    = 3
+)
 
 type TaskRepository interface {
 	NextID() string
 	CreateWithEvent(task *domain.Task, subject string, payload []byte) error
 	GetByID(id string) (*domain.Task, error)
 	List(clientID string) ([]domain.Task, error)
+	IncrementReassignmentCount(taskID string) (count int32, limitReached bool)
 }
 
 type TaskUseCase struct {
@@ -64,4 +69,12 @@ func (uc *TaskUseCase) GetTask(id string) (*domain.Task, error) {
 
 func (uc *TaskUseCase) ListTasks(clientID string) ([]domain.Task, error) {
 	return uc.repo.List(clientID)
+}
+
+func (uc *TaskUseCase) RecordRejection(taskID string) (int32, bool, error) {
+	count, limitReached := uc.repo.IncrementReassignmentCount(taskID)
+	if limitReached {
+		log.Printf("task %s reached max reassignment count (%d), status set to failed", taskID, count)
+	}
+	return count, limitReached, nil
 }
