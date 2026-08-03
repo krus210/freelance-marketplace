@@ -95,6 +95,31 @@ func (r *MemoryTaskRepository) List(clientID string) ([]domain.Task, error) {
 	return tasks, nil
 }
 
+func (r *MemoryTaskRepository) Update(task *domain.Task) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	copy := *task
+	r.tasks[task.ID] = &copy
+	return nil
+}
+
+func (r *MemoryTaskRepository) UpdateWithEvent(task *domain.Task, subject string, payload []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	copy := *task
+	r.tasks[task.ID] = &copy
+
+	r.evtSeq++
+	r.outbox = append(r.outbox, &domain.OutboxEvent{
+		ID:      fmt.Sprintf("evt-%d", r.evtSeq),
+		Subject: subject,
+		Payload: payload,
+	})
+	return nil
+}
+
 func (r *MemoryTaskRepository) PollEvents() []domain.OutboxEvent {
 	r.mu.Lock()
 	defer r.mu.Unlock()

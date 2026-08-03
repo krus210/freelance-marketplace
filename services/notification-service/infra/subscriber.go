@@ -11,10 +11,12 @@ import (
 const natsSubjectMatchFound = "match.found"
 
 type natsMatchFoundPayload struct {
-	TaskID     string `json:"task_id"`
-	WorkerID   string `json:"worker_id"`
-	WorkerName string `json:"worker_name"`
-	MatchID    string `json:"match_id"`
+	TaskID            string `json:"task_id"`
+	WorkerID          string `json:"worker_id"`
+	WorkerName        string `json:"worker_name"`
+	MatchID           string `json:"match_id"`
+	ReassignmentCount int32  `json:"reassignment_count"`
+	ClientID          string `json:"client_id"`
 }
 
 type MatchFoundHandler interface {
@@ -37,10 +39,12 @@ func (s *NATSSubscriber) SubscribeMatchFound(handler MatchFoundHandler) error {
 			return
 		}
 		handler.HandleMatchFound(domain.MatchFoundEvent{
-			TaskID:     payload.TaskID,
-			WorkerID:   payload.WorkerID,
-			WorkerName: payload.WorkerName,
-			MatchID:    payload.MatchID,
+			TaskID:            payload.TaskID,
+			WorkerID:          payload.WorkerID,
+			WorkerName:        payload.WorkerName,
+			MatchID:           payload.MatchID,
+			ReassignmentCount: payload.ReassignmentCount,
+			ClientID:          payload.ClientID,
 		})
 	})
 	if err != nil {

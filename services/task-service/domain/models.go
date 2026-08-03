@@ -39,6 +39,44 @@ func (t *Task) Assign() error {
 	return nil
 }
 
+func (t *Task) AssignTo(workerID string) error {
+	if t.Status != TaskStatusOpen {
+		return &ErrInvalidStatus{From: t.Status, To: TaskStatusAssigned}
+	}
+	t.Status = TaskStatusAssigned
+	t.AssignedWorkerID = workerID
+	return nil
+}
+
+func (t *Task) Fail() {
+	t.Status = TaskStatusFailed
+	t.AssignedWorkerID = ""
+}
+
+func (t *Task) Reject(workerID string) error {
+	if t.Status != TaskStatusAssigned || t.AssignedWorkerID != workerID {
+		return fmt.Errorf("task is not assigned to worker %q", workerID)
+	}
+	t.ReassignmentCount++
+	if t.ReassignmentCount > 3 {
+		t.Status = TaskStatusFailed
+		t.AssignedWorkerID = ""
+	} else {
+		t.Status = TaskStatusOpen
+		t.AssignedWorkerID = ""
+	}
+	return nil
+}
+
+type TaskRejectedEvent struct {
+	TaskID            string `json:"task_id"`
+	WorkerID          string `json:"worker_id"`
+	ReassignmentCount int32  `json:"reassignment_count"`
+	Description       string `json:"description"`
+	City              string `json:"city"`
+	ClientID          string `json:"client_id"`
+}
+
 type TaskCreatedEvent struct {
 	TaskID      string
 	Description string

@@ -10,6 +10,7 @@ type TaskProvider interface {
 	CreateTask(ctx context.Context, params domain.CreateTaskParams) (string, error)
 	GetTask(ctx context.Context, taskID string) (*domain.Task, error)
 	ListTasks(ctx context.Context, clientID string) ([]domain.Task, error)
+	RejectTask(ctx context.Context, taskID, workerID string) (string, error)
 }
 
 type GatewayUseCase struct {
@@ -30,4 +31,8 @@ func (uc *GatewayUseCase) GetTask(ctx context.Context, taskID string) (*domain.T
 
 func (uc *GatewayUseCase) ListTasks(ctx context.Context, clientID string) ([]domain.Task, error) {
 	return uc.tasks.ListTasks(ctx, clientID)
+}
+
+func (uc *GatewayUseCase) RejectTask(ctx context.Context, taskID, workerID string) (string, error) {
+	return uc.tasks.RejectTask(ctx, taskID, workerID)
 }

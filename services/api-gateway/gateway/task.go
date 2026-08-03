@@ -57,3 +57,14 @@ func (g *TaskGateway) ListTasks(ctx context.Context, clientID string) ([]domain.
 	}
 	return tasks, nil
 }
+
+func (g *TaskGateway) RejectTask(ctx context.Context, taskID, workerID string) (string, error) {
+	resp, err := g.client.RejectTask(ctx, &taskv1.RejectTaskRequest{
+		TaskId:   taskID,
+		WorkerId: workerID,
+	})
+	if err != nil {
+		return "", err
+	}
+	return resp.GetStatus(), nil
+}

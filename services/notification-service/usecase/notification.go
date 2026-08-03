@@ -47,4 +47,8 @@ func (uc *NotificationUseCase) HandleMatchFound(event domain.MatchFoundEvent) {
 	}
 
 	log.Printf("Sending offer to worker %s for task %s", event.WorkerID, event.TaskID)
+
+	if event.ReassignmentCount > 0 && event.ClientID != "" {
+		uc.SendNotification("task_reassigned", event.ClientID, "Your task was reassigned to a new freelancer: "+event.WorkerName)
+	}
 }

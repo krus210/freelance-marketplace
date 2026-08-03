@@ -8,7 +8,10 @@ import (
 	"github.com/sskorolev/freelance-marketplace/services/matching-service/domain"
 )
 
-const natsSubjectTaskCreated = "task.created"
+const (
+	natsSubjectTaskCreated  = "task.created"
+	natsSubjectTaskRejected = "task.rejected"
+)
 
 type natsTaskCreatedPayload struct {
 	TaskID      string `json:"task_id"`
@@ -17,8 +20,21 @@ type natsTaskCreatedPayload struct {
 	City        string `json:"city"`
 }
 
+type natsTaskRejectedPayload struct {
+	TaskID            string `json:"task_id"`
+	WorkerID          string `json:"worker_id"`
+	ReassignmentCount int32  `json:"reassignment_count"`
+	Description       string `json:"description"`
+	City              string `json:"city"`
+	ClientID          string `json:"client_id"`
+}
+
 type TaskCreatedHandler interface {
-	ProcessTaskCreated(taskID, description, city string)
+	ProcessTaskCreated(taskID, description, city, clientID string)
+}
+
+type TaskRejectedHandler interface {
+	ProcessTaskRejected(taskID, workerID, city, clientID string, reassignmentCount int32)
 }
 
 type NATSSubscriber struct {
@@ -36,12 +52,28 @@ func (s *NATSSubscriber) SubscribeTaskCreated(handler TaskCreatedHandler) error 
 			log.Printf("failed to unmarshal task.created: %v", err)
 			return
 		}
-		handler.ProcessTaskCreated(payload.TaskID, payload.Description, payload.City)
+		handler.ProcessTaskCreated(payload.TaskID, payload.Description, payload.City, payload.ClientID)
 	})
 	if err != nil {
 		return err
 	}
 	log.Printf("subscribed to NATS subject %s", natsSubjectTaskCreated)
+	return nil
+}
+
+func (s *NATSSubscriber) SubscribeTaskRejected(handler TaskRejectedHandler) error {
+	_, err := s.nc.Subscribe(natsSubjectTaskRejected, func(msg *nats.Msg) {
+		var payload natsTaskRejectedPayload
+		if err := json.Unmarshal(msg.Data, &payload); err != nil {
+			log.Printf("failed to unmarshal task.rejected: %v", err)
+			return
+		}
+		handler.ProcessTaskRejected(payload.TaskID, payload.WorkerID, payload.City, payload.ClientID, payload.ReassignmentCount)
+	})
+	if err != nil {
+		return err
+	}
+	log.Printf("subscribed to NATS subject %s", natsSubjectTaskRejected)
 	return nil
 }
 

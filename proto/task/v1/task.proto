@@ -8,6 +8,17 @@ service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc RejectTask(RejectTaskRequest) returns (RejectTaskResponse);
+}
+
+message RejectTaskRequest {
+  string task_id = 1;
+  string worker_id = 2;
+}
+
+message RejectTaskResponse {
+  string task_id = 1;
+  string status = 2;
 }
 
 message CreateTaskRequest {

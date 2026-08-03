@@ -13,6 +13,7 @@ type TaskUseCase interface {
 	CreateTask(description, clientID, city string) (string, error)
 	GetTask(id string) (*domain.Task, error)
 	ListTasks(clientID string) ([]domain.Task, error)
+	RejectTask(taskID, workerID string) (string, error)
 }
 
 type TaskHandler struct {
@@ -51,6 +52,17 @@ func (h *TaskHandler) ListTasks(ctx context.Context, req *taskv1.ListTasksReques
 		protoTasks = append(protoTasks, domainToProto(&tasks[i]))
 	}
 	return &taskv1.ListTasksResponse{Tasks: protoTasks}, nil
+}
+
+func (h *TaskHandler) RejectTask(ctx context.Context, req *taskv1.RejectTaskRequest) (*taskv1.RejectTaskResponse, error) {
+	statusVal, err := h.uc.RejectTask(req.GetTaskId(), req.GetWorkerId())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "reject task: %v", err)
+	}
+	return &taskv1.RejectTaskResponse{
+		TaskId: req.GetTaskId(),
+		Status: statusVal,
+	}, nil
 }
 
 func domainToProto(t *domain.Task) *taskv1.Task {
