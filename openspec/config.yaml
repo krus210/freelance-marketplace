@@ -1,0 +1,89 @@
+schema: spec-driven
+
+# Project context — shown to the AI when creating artifacts.
+context: |
+  Project: freelance-marketplace — a Go microservices monorepo.
+  Go module: github.com/sskorolev/freelance-marketplace (Go 1.25). A single
+  go.mod lives at the repo root; every `go` command must be run from the repo
+  root, never from a service directory.
+
+  Layout:
+    proto/            Protobuf sources, one directory per service (buf)
+    gen/              Generated Go code from proto — NEVER edit by hand
+    services/<name>/  12 microservices
+    deploy/docker/    Dockerfile
+    deploy/k8s/       services.yaml, nats.yaml
+    deploy/network-policies/
+    openspec/         OpenSpec specs and change proposals
+
+  The 12 services and their default gRPC ports:
+    api-gateway 50051 (also HTTP 8080, HTTP_PORT/PORT), task-service 50052,
+    matching-service 50053, worker-facade 50054, worker-profile 50055,
+    portfolio-service 50056, verification-service 50057, review-service 50058,
+    skill-analyzer 50059, geo-service 50060, config-service 50061,
+    notification-service 50062.
+
+  Architecture: every service follows the same Clean Architecture / DDD layering.
+    domain/      pure domain models and value objects, no outbound dependencies
+    usecase/     application logic; owns the repository/gateway interfaces
+    gateway/     gRPC clients implementing usecase interfaces (outbound calls)
+    handler/     gRPC and HTTP handlers (inbound, thin adapters)
+    repository/  store implementations (currently in-memory)
+    infra/       infrastructure concerns (NATS outbox publisher, etc.)
+  Dependency rule: outer layers depend on inner layers through interfaces
+  declared in the inner layer. Concrete types are wired in main.go.
+
+  Inter-service communication:
+    gRPC (sync) via generated clients in gen/
+    NATS (async) for domain events; nats-server must run on :4222 for run-local.
+    task-service uses a transactional outbox: the repository writes the entity
+    and an OutboxEvent together, and infra.OutboxPublisher polls and publishes
+    to NATS subject task.created.
+
+  Configuration is entirely via environment variables, with defaults declared as
+  constants in each service's main.go.
+
+  Commands (run from the repo root):
+    make proto      regenerate gen/ from proto/ via buf
+    make build      build all 12 services into bin/
+    make test       go test ./...
+    make run-local  start all services (needs nats-server on :4222)
+    make stop       kill all running service processes
+    go build -o bin/<svc> ./services/<svc>
+    go test ./services/<svc>/...
+    go test ./services/<svc>/... -run TestName
+
+  Per-service guidance lives in services/<name>/AGENTS.md — read the AGENTS.md
+  of every service a change touches before writing specs or code.
+
+  Conventions:
+    - Proto changes: edit proto/<service>/v1/, run `make proto`, and commit
+      proto/ and gen/ together. Never hand-edit gen/.
+    - Keep new code inside the existing layer boundaries; do not let handler/
+      or infra/ types leak into domain/.
+    - Prefer extending an existing service over adding a new one; a new service
+      needs proto/, gen/, services/<name>/, Makefile entries, and deploy/k8s
+      updates.
+
+# Per-artifact rules (optional)
+rules:
+  proposal:
+    - Name every affected service explicitly (e.g. task-service, api-gateway).
+    - State whether the change requires a proto/gRPC contract change.
+  design:
+    - Map each piece of new logic to a Clean Architecture layer (domain,
+      usecase, gateway, handler, repository, infra).
+    - Call out new or changed NATS subjects and gRPC methods by name.
+  tasks:
+    - Order tasks so proto/codegen changes come before the Go code that uses them.
+    - Include a verification task that runs `make build` and `go test ./...`.
+
+# Per-operation guidance (optional)
+operations:
+  apply:
+    guidance:
+      - Run `make proto` before building when proto/ was touched.
+      - Verify with `go build ./...` and `go test ./...` from the repo root.
+  archive:
+    guidance:
+      - Confirm `go test ./...` passes before archiving.

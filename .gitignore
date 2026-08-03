@@ -1,10 +1,34 @@
 bin/
 gen/
-.claude/
-.claude
 .DS_Store
 docs/plans/
 .idea/
-.agents
-skills-lock.json
-skills
+node_modules/
+.firecrawl/
+
+# Local skill-installer artifacts (not the committed OpenSpec agent skills)
+/skills/
+/skills-lock.json
+
+# Vendor-neutral skill mirror: only the OpenSpec skills are tracked. The
+# architecture-* entries are symlinks into a local plugin cache and would be
+# dangling in a clone.
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/openspec-*/
+
+# Agent config is local by default. No trailing slash: the services/*/.claude
+# entries are symlinks back to the repo root, and a directory-only pattern
+# would not match them.
+.claude
+
+# ...except the root-level OpenSpec assets, which must travel with the repo.
+!/.claude/
+/.claude/*
+!/.claude/commands/
+/.claude/commands/*
+!/.claude/commands/opsx/
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/openspec-*/
